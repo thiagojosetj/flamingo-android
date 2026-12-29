@@ -242,6 +242,10 @@ internal fun About(back: () -> Unit) {
             Item(R.drawable.ic_info, "Ícones Lucide", "Licenças ISC e MIT", palette.tertiary) {
                 license = R.raw.lucide_license
             }
+            Rule(70.dp)
+            Item(R.drawable.ic_info, "Leitura de imagens", "Tesseract, modelo de português e bibliotecas", palette.secondary) {
+                license = R.raw.ocr_licenses
+            }
         }
     }
     license?.let { resource ->
@@ -251,7 +255,7 @@ internal fun About(back: () -> Unit) {
         }
         AlertDialog(
             onDismissRequest = { license = null },
-            title = { Text("Licença") },
+            title = { Text(if (resource == R.raw.ocr_licenses) "Licenças de OCR" else "Licença") },
             text = { Text(text, Modifier.verticalScroll(rememberScrollState()), style = fonts.bodySmall) },
             confirmButton = { TextButton(onClick = { license = null }) { Text("Fechar") } },
         )
