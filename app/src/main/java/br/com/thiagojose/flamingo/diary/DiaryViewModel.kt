@@ -16,6 +16,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.Channel
@@ -46,6 +47,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     private var accessJob: Job? = null
     private var operation: Job? = null
     private var pending: ImportBatch? = null
+    private var pendingDocument: (() -> Unit)? = null
     private var openWeight = false
 
     private fun change(block: DiaryState.() -> DiaryState) {
@@ -64,7 +66,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         if (!current.ready) {
             if (!current.busy) run(Task.OPEN) {
                 reload()
-                checkAccess(automatic = true)
+                checkAccess(automatic = pendingDocument == null)
             }
         } else {
             checkAccess(automatic = true)
@@ -109,13 +111,18 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 failure(current.task ?: task)
             } finally {
                 change { copy(task = null) }
-                if (openWeight && current.ready && current.preview == null) openFromReminder()
+                if (current.ready && current.preview == null) {
+                    val document = pendingDocument
+                    pendingDocument = null
+                    if (document != null) document() else if (openWeight) openFromReminder()
+                }
             }
         }
     }
 
     private fun failure(task: Task) {
         if (task == Task.OPEN) {
+            pendingDocument = null
             change { copy(loadFailed = true) }
             return
         }
@@ -158,11 +165,16 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun edit(date: LocalDate) {
+        if (current.busy) {
+            message("Aguarde a operação em andamento.")
+            return
+        }
         val row = current.entries.firstOrNull { it.measurement.date == date }
         change { copy(editor = MeasurementDraft(date, row?.measurement)) }
     }
 
     fun enter(field: Field, input: String) {
+        if (current.busy) return
         change { copy(editor = editor?.edit(field, input)) }
     }
 
@@ -192,12 +204,17 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         accessJob?.cancel()
         openWeight = false
         pending = null
+        pendingDocument = null
         updateProfile(current.profile.copy(automaticRead = false))
-        withContext(io) { store.clear() }
-        preferences.clear()
-        scheduler.clear()
+        // Conclua as três etapas mesmo se a Activity for encerrada depois de limpar o banco.
+        withContext(NonCancellable) {
+            withContext(io) { store.clear() }
+            preferences.clear()
+            scheduler.clear()
+        }
         mutable.value = DiaryState(ready = true, task = Task.ERASE)
         refreshReminders()
+        if (foreground) checkAccess()
         message("Diário e preferências apagados deste aparelho.")
     }
 
@@ -276,11 +293,21 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun loadFile(uri: Uri, kind: FileKind) = run(Task.FILE) {
+    // O Android pode recriar o processo durante o seletor e entregar a resposta antes de onResume.
+    // Mantenha o pedido apenas em memória até o banco estar aberto e a fila de IO estar livre.
+    private fun document(task: Task, block: suspend () -> Unit) {
+        when {
+            current.task == Task.ERASE || current.preview != null || pendingDocument != null -> failure(task)
+            !current.ready || current.busy -> pendingDocument = { run(task, block) }
+            else -> run(task, block)
+        }
+    }
+
+    fun loadFile(uri: Uri, kind: FileKind) = document(Task.FILE) {
         stage(withContext(io) { files.load(uri, kind) })
     }
 
-    fun export(uri: Uri) = run(Task.EXPORT) {
+    fun export(uri: Uri) = document(Task.EXPORT) {
         val records = current.entries.map { it.measurement }
         withContext(io) { files.export(uri, records) }
         message("Cópia CSV salva no destino escolhido.")

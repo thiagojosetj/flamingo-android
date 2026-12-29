@@ -62,6 +62,8 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.runner)
     androidTestImplementation(libs.androidx.junit)
+    // O Espresso antigo transitivo do Compose tenta acessar InputManager.getInstance na API 37.
+    androidTestImplementation(libs.androidx.espresso)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.test)
 }
