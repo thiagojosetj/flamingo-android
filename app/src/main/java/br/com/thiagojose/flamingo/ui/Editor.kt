@@ -250,7 +250,7 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                 model.forgetImage()
                 reading = false
             },
-            sourcePicker = { onText -> ScreenshotPicker(onText, model.sharedImage, model::forgetImage) },
+            sourcePicker = { session -> ScreenshotPicker(session, model.sharedImage, model::forgetImage) },
         )
         if (calendar) DiaryCalendar(draft.date, state.today, { calendar = false }) { date ->
             calendar = false

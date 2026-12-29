@@ -1,7 +1,6 @@
 package br.com.thiagojose.flamingo.ui
 
 import android.content.ActivityNotFoundException
-import android.content.ContentResolver
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -12,29 +11,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import br.com.thiagojose.flamingo.R
-import br.com.thiagojose.flamingo.health.readCompositionImage
-import br.com.thiagojose.flamingo.health.readImageBytes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import br.com.thiagojose.flamingo.health.loadCompositionImage
 
 @Composable
 internal fun ScreenshotPicker(
     session: ReaderSession,
     sharedImage: Uri? = null,
-    onSharedRead: () -> Unit = {},
+    onSharedReadStarted: () -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext
-    fun read(uri: Uri) = session.read {
-        withContext(Dispatchers.IO) {
-            require(uri.scheme == ContentResolver.SCHEME_CONTENT)
-            val bytes = requireNotNull(app.contentResolver.openInputStream(uri)).use(::readImageBytes)
-            readCompositionImage(app, bytes)
-        }
-    }
+    fun read(uri: Uri) = session.read { loadCompositionImage(app, uri) }
     LaunchedEffect(Unit) {
         if (sharedImage != null) {
             read(sharedImage)
-            onSharedRead()
+            onSharedReadStarted()
         }
     }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
