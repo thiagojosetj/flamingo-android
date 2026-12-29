@@ -38,6 +38,7 @@ internal class UpdateChecks(
     private val current get() = mutable.value
     val state = mutable.asStateFlow()
     private var request: Job? = null
+    private var automaticRequest = false
 
     private fun set(value: UpdateState) {
         mutable.value = value
@@ -45,18 +46,23 @@ internal class UpdateChecks(
     }
 
     fun automatic(enabled: Boolean) {
-        set(current.copy(automatic = enabled))
+        val cancel = !enabled && current.checking && automaticRequest
+        if (cancel) request?.cancel()
+        set(current.copy(automatic = enabled, checking = current.checking && !cancel))
         if (enabled) onOpen()
     }
 
     fun onOpen() {
         if (!current.automatic) return
         val last = current.lastAttempt
-        if (last == null || now() - last !in 0L until intervalMillis) check()
+        if (last == null || now() - last !in 0L until intervalMillis) start(automatic = true)
     }
 
-    fun check() {
+    fun check() = start(automatic = false)
+
+    private fun start(automatic: Boolean) {
         if (current.checking) return
+        automaticRequest = automatic
         set(current.copy(checking = true, lastAttempt = now(), latest = null, error = null))
         request = scope.launch {
             val result = try {

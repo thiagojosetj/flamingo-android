@@ -90,6 +90,34 @@ class UpdateChecksTest {
     }
 
     @Test
+    fun switchingOffDropsAnAutomaticResponseWithoutCancellingManualChecks() {
+        val response = CompletableDeferred<Release>()
+        val checks = checks { response.await() }
+        checks.automatic(true)
+        assertTrue(saved.checking)
+        checks.automatic(false)
+        assertFalse(saved.checking)
+        response.complete(latest)
+        assertNull(saved.available)
+        val manual = CompletableDeferred<Release>()
+        val retry = checks { manual.await() }
+        retry.automatic(true)
+        retry.check()
+        retry.automatic(false)
+        assertTrue(saved.checking)
+        manual.complete(latest)
+        assertEquals(latest, saved.available)
+    }
+
+    @Test
+    fun rateLimitAndUnavailablePagesAreNotReportedAsAnOfflineDevice() {
+        val checks = checks { throw ReleaseUnavailable() }
+        checks.check()
+        assertEquals(UpdateError.UNAVAILABLE, checks.state.value.error)
+        assertNull(checks.state.value.available)
+    }
+
+    @Test
     fun inFlightChecksAreCoalescedAndCannotRestoreClearedPreferences() {
         val response = CompletableDeferred<Release>()
         val checks = checks { withContext(NonCancellable) { response.await() } }
