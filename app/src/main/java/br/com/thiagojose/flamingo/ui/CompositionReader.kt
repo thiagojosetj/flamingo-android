@@ -13,10 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -24,6 +21,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.diary.MeasurementDraft
 import br.com.thiagojose.flamingo.health.MAX_COMPOSITION_TEXT
@@ -36,27 +34,29 @@ internal fun CompositionReader(
     onApply: (Map<Field, String>) -> Unit,
     onDismiss: () -> Unit,
     initialText: String = "",
-    sourcePicker: @Composable ((report: (CaptureRead) -> Unit) -> Unit)? = null,
+    sourcePicker: @Composable ((ReaderSession) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var text by remember(initialText) { mutableStateOf(initialText) }
-    var reading by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
+    val model = viewModel<CompositionReaderModel>()
+    val session = remember(model) { model.open(initialText) }
+    val text = session.text
+    val reading = session.reading
+    val problem = session.problem
     val read = remember(text) { readCompositionText(text) }
-    var edits by remember(text) { mutableStateOf(emptyMap<Field, String>()) }
-    var refillCleared by remember(text) { mutableStateOf(false) }
+    val edits = session.edits
+    val refillCleared = session.refillCleared
     val paused = reading || problem != null
     val preview = remember(draft, read, edits, paused, refillCleared) {
         CompositionPreview(draft, read, edits, paused, refillCleared)
     }
     val tooLong = text.length > MAX_COMPOSITION_TEXT
-    fun replaceText(newText: String) {
-        problem = null
-        text = newText
+    fun dismiss() {
+        model.close()
+        onDismiss()
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = ::dismiss,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Conferir medidas", style = fonts.headlineSmall)
@@ -69,18 +69,11 @@ internal fun CompositionReader(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Caption("Use uma única medição do Samsung Health. Confira o dia e as unidades.")
-                sourcePicker?.invoke { event ->
-                    reading = event is CaptureRead.Loading
-                    when (event) {
-                        CaptureRead.Loading -> problem = null
-                        is CaptureRead.Failure -> problem = event.message
-                        is CaptureRead.Result -> replaceText(event.text)
-                    }
-                }
+                sourcePicker?.invoke(session)
                 OutlinedTextField(
                     enabled = !reading,
                     value = if (tooLong) "" else text,
-                    onValueChange = ::replaceText,
+                    onValueChange = session::replaceText,
                     modifier = Modifier.fillMaxWidth().testTag("composition_text"),
                     label = { Text("Texto das medidas") },
                     placeholder = { Text("Água corporal 41,2 kg") },
@@ -92,8 +85,8 @@ internal fun CompositionReader(
                         TextButton(enabled = !reading, onClick = {
                             val pasted = pastedText(context)
                             if (pasted.isNullOrBlank()) {
-                                problem = "Não foi possível colar. Copie o texto de uma medição e tente novamente."
-                            } else replaceText(pasted)
+                                session.problem = "Não foi possível colar. Copie o texto de uma medição e tente novamente."
+                            } else session.replaceText(pasted)
                         }) { Text("Colar") }
                     },
                 )
@@ -106,7 +99,7 @@ internal fun CompositionReader(
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         if (text.isNotBlank() && !tooLong) {
-                            TextButton(onClick = { problem = null }) { Text("Retomar leitura anterior") }
+                            TextButton(onClick = { session.problem = null }) { Text("Retomar leitura anterior") }
                         }
                     }
                     tooLong -> Caption("O texto é muito longo. Selecione apenas uma medição.")
@@ -131,7 +124,7 @@ internal fun CompositionReader(
                         }
                         if (preview.cleared.isNotEmpty()) {
                             Caption("Você apagou do rascunho · " + preview.cleared.joinToString { it.title })
-                            TextButton(onClick = { refillCleared = !refillCleared }) {
+                            TextButton(onClick = { session.refillCleared = !refillCleared }) {
                                 Text(if (refillCleared) "Manter em branco" else "Incluir na prévia")
                             }
                         }
@@ -149,7 +142,7 @@ internal fun CompositionReader(
                                 value, field.title, if (field == Field.FAT_PERCENT) "%" else "kg",
                                 modifier = Modifier.testTag("review_${field.name}"),
                                 error = preview.errors[field],
-                            ) { edits = edits + (field to it) }
+                            ) { session.edits = edits + (field to it) }
                         }
                         if (preview.errors.keys.any { it !in preview.suggestions }) {
                             Text("Corrija os campos inválidos no registro.", color = palette.error, style = fonts.bodyMedium)
@@ -162,10 +155,13 @@ internal fun CompositionReader(
             TextButton(
                 enabled = preview.accepted.isNotEmpty(),
                 modifier = Modifier.testTag("composition_apply"),
-                onClick = { onApply(preview.accepted) },
+                onClick = {
+                    model.close()
+                    onApply(preview.accepted)
+                },
             ) { Text("Preencher") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = ::dismiss) { Text("Cancelar") } },
     )
 }
 
