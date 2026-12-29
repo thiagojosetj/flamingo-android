@@ -28,7 +28,7 @@ $download = "$repoUrl/releases/download/$tag"
 $info = @"
 [**Baixar o Flamingo $Version para Android**]($download/Flamingo.apk) · [Guia de instalação]($repoUrl/blob/$tag/docs/INSTALACAO.md)
 
-Abra o APK e escolha **Atualizar** para manter o diário existente. Para ser avisado de novas versões, abra **Ajustes → Atualizações** no Flamingo.
+Abra o APK e escolha **Atualizar** para manter o diário existente. Para receber as próximas versões, veja [como ativar as atualizações no Flamingo]($repoUrl/blob/$tag/docs/ATUALIZACOES.md).
 
 [Samsung Health e composição]($repoUrl/blob/$tag/docs/SAMSUNG.md) · [Privacidade]($repoUrl/blob/$tag/docs/PRIVACIDADE.md) · [Código desta versão]($repoUrl/tree/$tag)
 
