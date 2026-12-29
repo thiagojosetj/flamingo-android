@@ -1,13 +1,15 @@
 # Samsung Health no Flamingo
 
-O relógio envia as medições ao Samsung Health do celular. O Flamingo lê o que esse aplicativo compartilha com o **Health Connect**. Você também pode importar o arquivo de peso do Samsung Health ou preencher os campos manualmente.
+O relógio envia as medições ao Samsung Health do celular. O Flamingo lê o que esse aplicativo compartilha com o **Health Connect**. A sincronização ao abrir funciona sem CSV. Para completar uma medida ausente, use uma captura ou cole o texto no leitor local.
 
 ## Configurar no Galaxy S24+
 
 1. Abra o **Samsung Health** no celular e confira se a medição do relógio aparece em **Composição corporal**. Se necessário, atualize a tela inicial deslizando para baixo. A sincronização pode demorar.
 2. No Samsung Health, entre em **Configurações → Health Connect → Permissões de apps → Samsung Health**. Permita que o Samsung Health **grave** peso e gordura corporal. Se houver outros indicadores de composição que você deseja usar, permita a gravação deles também.
-3. No Flamingo, abra a integração com o Samsung Health, conecte o Health Connect e selecione quais dados o Flamingo poderá **ler**. A pesagem manual funciona mesmo sem nenhuma permissão.
-4. Sincronize com o Flamingo aberto. Compare os valores e as datas com o Samsung Health. O Android também permite conferir a origem em **Health Connect → Dados e acesso**.
+3. No Flamingo, vá a **Ajustes → Samsung Health → Conectar ao Health Connect** e selecione os dados que o Flamingo poderá **ler**. A pesagem manual funciona mesmo sem nenhuma permissão.
+4. Toque em **Sincronizar agora**. Confira os valores e as datas na prévia e confirme a importação. No Android, confira a origem em **Health Connect → Dados e acesso**.
+5. Ative **Sincronizar ao abrir**. Da próxima vez que a medição aparecer no telefone, abra ou retorne ao Flamingo. A sincronização consulta os últimos 30 dias sem prévia e preserva os campos manuais e os dias excluídos.
+6. Consulte a aba **Corpo**. Se faltar músculo ou água, abra a composição do dia no Samsung Health, tire uma captura e use **Ajustes → Samsung Health → Ler medidas de hoje → Escolher captura de tela**. Confira os campos, toque em **Preencher** e depois em **Salvar registro**. [Veja como revisar a leitura](LEITURA.md).
 
 Os nomes dos menus podem variar com a versão do Android e da One UI. Procure **Conexão Saúde** ou **Health Connect** nas configurações do celular se não encontrar o atalho. O [Health Connect vem integrado ao Android 14 e versões posteriores](https://developer.android.com/health-and-fitness/health-connect/get-started). Em versões anteriores compatíveis, a instalação ou atualização é feita pelo [Google Play](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata). Consulte o [guia de sincronização da Samsung](https://developer.samsung.com/health/health-connect-faq.html).
 
@@ -25,7 +27,7 @@ A [demonstração do Galaxy Watch](https://developer.samsung.com/health/blog/en/
 
 Massa magra e músculo esquelético são medidas diferentes. O Flamingo mantém os campos separados. Quando há peso e massa do componente no mesmo dia, a proporção exibida é calculada por `100 × massa / peso`. Os componentes podem se sobrepor e os percentuais não devem ser somados.
 
-O [SDK direto da Samsung](https://developer.samsung.com/health/data/process.html) exige aprovação de parceria para distribuir o aplicativo. O Flamingo usa as permissões públicas do Android e o arquivo que você escolher, sem exigir modo de desenvolvedor no Samsung Health.
+O [SDK direto da Samsung](https://developer.samsung.com/health/data/process.html) exige aprovação de parceria para distribuir o aplicativo. Por isso o APK público usa o Health Connect e o leitor local. A [variante de integração direta](SAMSUNG-DIRETO.md) depende do credenciamento e da validação em aparelho real. A permissão do Health Connect sozinha não ativa o SDK da Samsung.
 
 ## Importar músculo e água pelo arquivo
 
@@ -54,13 +56,13 @@ A exportação pode mudar entre versões. O leitor identifica as [colunas da Sam
 
 ## Privacidade e diagnóstico
 
-A sincronização consulta apenas a origem `com.sec.android.app.shealth`, nos últimos 30 dias, com o app aberto. O Flamingo pede somente as permissões `READ_WEIGHT`, `READ_BODY_FAT`, `READ_BODY_WATER_MASS` e `READ_LEAN_BODY_MASS`. O leitor considera a última leitura válida de cada indicador no dia, no fuso registrado na medição ou no fuso atual se ausente. Datas diferentes não são combinadas. [O Android documenta os limites de leitura e o filtro de origem](https://developer.android.com/health-and-fitness/health-connect/read-data).
+A sincronização consulta apenas a origem `com.sec.android.app.shealth`, nos últimos 30 dias, com o app aberto. No Health Connect, o Flamingo pede somente as permissões `READ_WEIGHT`, `READ_BODY_FAT`, `READ_BODY_WATER_MASS` e `READ_LEAN_BODY_MASS`. O leitor considera a última leitura válida de cada indicador no dia, no fuso registrado na medição ou no fuso atual se ausente. Datas diferentes não são combinadas. [O Android documenta os limites de leitura e o filtro de origem](https://developer.android.com/health-and-fitness/health-connect/read-data).
 
 | Situação | O que conferir |
 | --- | --- |
 | Nenhuma medição encontrada | Confirme a data e se o Samsung Health gravou os dados no Health Connect. Verifique também a permissão de leitura do Flamingo. |
 | Peso apareceu sem gordura | Confira se o Samsung Health realmente possui e compartilha o percentual dessa data. |
-| Faltam músculo ou água | Confira o arquivo de peso exportado ou complete os campos manualmente. |
+| Faltam músculo ou água | Use **Ler medidas de hoje** com uma captura. Outra opção é completar os campos manualmente ou usar o CSV de peso. |
 | Acesso removido | Revise as [permissões do Health Connect](https://support.google.com/android/answer/12201230?hl=pt-BR). Revogar o acesso mantém as cópias já importadas no diário. |
 | Arquivo incompatível | Escolha o CSV de peso original após extrair o pacote. Uma planilha salva por outro programa pode ter mudado as datas ou os cabeçalhos. |
 
