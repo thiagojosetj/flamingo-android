@@ -3,7 +3,7 @@
 Se músculo ou água não aparecerem pelo Health Connect, o Flamingo pode preencher o formulário a partir de uma captura ou do texto de uma medição do Samsung Health. A leitura funciona no próprio celular, sem exportação de CSV.
 
 1. No Samsung Health, abra a composição corporal do dia. Faça uma captura da área de resultados com os nomes, números e unidades. Se possível, recorte gráficos, metas e variações. Se preferir, use a [Seleção IA do Galaxy](https://www.samsung.com/br/support/mobile-devices/how-to-use-ai-select-on-your-galaxy-phone-and-tablet/) e escolha **Texto → Copiar**.
-2. No Flamingo, abra a pesagem da mesma data. Em **Composição corporal → Ler medidas**, toque em **Escolher captura de tela** ou em **Colar**.
+2. No Flamingo, vá a **Ajustes → Samsung Health → Ler medidas de hoje** e toque em **Escolher captura de tela** ou em **Colar**. Para outro dia, abra a pesagem da data correta e escolha **Composição corporal → Ler medidas**.
 3. Confira a data no topo e compare a prévia com o original. Corrija leituras imprecisas ou apague os valores que quiser ignorar. **Cancelar** descarta a prévia.
 4. Toque em **Preencher** para voltar ao formulário. Complete o peso se for uma nova pesagem e confira tudo antes de tocar em **Salvar registro**.
 

@@ -241,7 +241,7 @@ internal fun About(back: () -> Unit) {
         Panel {
             Text("Como ler as medidas", style = fonts.titleLarge)
             Caption("O histórico reúne as medidas do dia, mesmo quando feitas em horários diferentes. As médias usam apenas os dias com pesagem. A variação no período compara o último peso ao primeiro.")
-            Caption("O IMC usa a altura atual e o peso mais recente. Os percentuais de músculo, água e massa magra usam o peso da mesma data. A água do CSV, em litros, é aproximada em quilos.")
+            Caption("O IMC usa a altura atual e o peso mais recente. Os percentuais de músculo, água e massa magra usam o peso da mesma data. Para água corporal em litros, usamos cerca de 1 kg por litro.")
             Caption("Os valores servem para acompanhamento pessoal. Medidas do relógio são estimativas e não substituem uma avaliação profissional.")
         }
         Section("Créditos")
