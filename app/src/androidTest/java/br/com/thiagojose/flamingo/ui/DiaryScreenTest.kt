@@ -47,7 +47,7 @@ class DiaryScreenTest {
         Measurement(today, weightKg = 80.0, fatPercent = 20.0, muscleKg = 32.0, waterKg = 44.0, leanKg = 64.0),
         mapOf(
             Field.WEIGHT_KG to Origin.MANUAL,
-            Field.FAT_PERCENT to Origin.SAMSUNG,
+            Field.FAT_PERCENT to Origin.SAMSUNG_DIRECT,
             Field.MUSCLE_KG to Origin.SAMSUNG_CSV,
             Field.WATER_KG to Origin.MANUAL,
             Field.LEAN_KG to Origin.BACKUP,
@@ -177,7 +177,8 @@ class DiaryScreenTest {
     fun bodyKeepsSourcesSeparateAndNeverBorrowsWeightFromAnotherDay() {
         val edits = mutableListOf<LocalDate>()
         show { Body(diary, edit = { edits += it }, health = {}) }
-        compose.onNodeWithTag("metric_FAT").assertIsSelected().assert(hasText("Samsung Health"))
+        compose.onNodeWithText("horários diferentes", substring = true).assertExists()
+        compose.onNodeWithTag("metric_FAT").assertIsSelected().assert(hasText("Samsung Health · direto"))
             .assert(hasText("20,0%")).assert(hasText("16,0 kg"))
         compose.onNodeWithTag("metric_MUSCLE").assert(hasText("CSV Samsung"))
             .assert(hasText("40,0%")).assert(hasText("32,0 kg")).performScrollTo().performClick()
@@ -191,7 +192,7 @@ class DiaryScreenTest {
         previous.performScrollTo().performClick()
         previous.assertIsNotEnabled()
         compose.onNodeWithText("Sem peso neste dia").assertExists()
-        compose.onNodeWithTag("metric_WATER").assert(hasText("Samsung Health")).assert(hasText("—"))
+        compose.onNodeWithTag("metric_WATER").assert(hasText("Health Connect")).assert(hasText("—"))
             .assert(hasText("42,0 kg"))
         compose.onNodeWithText("27/02/2024 · 42,0 kg").assertExists()
         compose.onNodeWithText("Editar medidas").performScrollTo().performClick()

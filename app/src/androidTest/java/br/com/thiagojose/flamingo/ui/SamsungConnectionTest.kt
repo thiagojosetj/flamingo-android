@@ -69,6 +69,15 @@ class SamsungConnectionTest {
     }
 
     @Test
+    fun directAccessProblemsDoNotHideGrantedHealthConnectReads() {
+        access = Access(HealthAvailability.AVAILABLE, setOf(Field.WEIGHT_KG), direct = DirectAccess.UNAVAILABLE)
+        show()
+        compose.onNodeWithText("autorização da Samsung", substring = true).assertExists()
+        compose.onNodeWithText("Sincronizar agora").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf("sync"), events) }
+    }
+
+    @Test
     fun previewDistinguishesDirectAndFallbackReadings() {
         var route by mutableStateOf(SamsungRoute.DIRECT)
         val day = LocalDate.of(2026, 1, 2)

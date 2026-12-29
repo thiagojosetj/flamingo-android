@@ -85,7 +85,10 @@ internal fun HealthScreen(
                         enabled = !state.busy && actions.requestDirect != null,
                     ) { actions.requestDirect?.invoke() }
                 } else {
-                    Caption("A leitura direta está indisponível. Confira se o Samsung Health está atualizado e configurado.")
+                    Caption(
+                        "A leitura direta está indisponível. Confira se o Samsung Health está atualizado e configurado. " +
+                            "Além da sua permissão, o Flamingo precisa de autorização da Samsung para o app e sua assinatura digital.",
+                    )
                     Action("Verificar leitura direta", secondary = true, enabled = !state.busy, onClick = onRetry)
                 }
             }
