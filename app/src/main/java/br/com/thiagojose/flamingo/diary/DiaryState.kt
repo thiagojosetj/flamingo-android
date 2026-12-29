@@ -4,6 +4,7 @@ import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.data.Entry
 import br.com.thiagojose.flamingo.data.ImportReport
 import br.com.thiagojose.flamingo.data.Origin
+import br.com.thiagojose.flamingo.health.DirectAccess
 import br.com.thiagojose.flamingo.health.HealthAvailability
 import br.com.thiagojose.flamingo.reminders.Reminder
 import br.com.thiagojose.flamingo.reminders.ReminderKind
@@ -15,8 +16,10 @@ data class Access(
     val status: HealthAvailability? = null,
     val granted: Set<Field> = emptySet(),
     val error: String? = null,
+    val direct: DirectAccess? = null,
 ) {
-    val connected get() = status == HealthAvailability.AVAILABLE && granted.isNotEmpty()
+    val connectGranted get() = status == HealthAvailability.AVAILABLE && granted.isNotEmpty()
+    val connected get() = direct == DirectAccess.GRANTED || connectGranted
 }
 
 data class ImportPreview(
