@@ -5,7 +5,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -76,7 +80,64 @@ class UpdateChecksTest {
         assertEquals(latest, saved.available)
         now -= 100_000
         checks().onOpen()
+        assertEquals(2, calls)
+        now += 86_400_000
+        checks().onOpen()
         assertEquals(3, calls)
+    }
+
+    @Test
+    fun oneWindowCannotRestoreAnotherWindowsRevokedConsentOrErasedCache() {
+        for (erase in listOf(false, true)) {
+            saved = UpdateState("1.1.0")
+            val windows = UpdateWindows()
+            val response = CompletableDeferred<Release>()
+            val first = windows.get { checks { withContext(NonCancellable) { response.await() } } }
+            first.automatic(true)
+            val second = windows.get { checks() }
+            if (erase) second.clear() else second.automatic(false)
+            response.complete(latest)
+            assertFalse(first.state.value.automatic)
+            assertFalse(second.state.value.checking)
+            assertFalse(saved.automatic)
+            assertNull(saved.latest)
+            if (erase) assertEquals(UpdateState("1.1.0"), saved)
+        }
+    }
+
+    @Test
+    fun leavingTheLastWindowCancelsReadingAndPermitsAnExplicitRetry() {
+        val windows = UpdateWindows()
+        val response = CompletableDeferred<Release>()
+        val checks = windows.get { checks { if (calls == 1) response.await() else latest } }
+        windows.resume()
+        checks.automatic(true)
+        windows.resume()
+        windows.pause()
+        assertTrue(saved.checking)
+        assertEquals(1, calls)
+        windows.pause()
+        assertFalse(saved.checking)
+        response.complete(latest)
+        assertNull(saved.available)
+        windows.resume()
+        assertEquals(1, calls)
+        checks.check()
+        assertEquals(latest, saved.available)
+        windows.pause()
+    }
+
+    @Test
+    fun overallTimeoutReleasesCheckingAndAllowsManualRetry() = runBlocking {
+        val checks = UpdateChecks(saved, this, { saved = it }, { now }, timeoutMillis = 100) {
+            if (++calls == 1) awaitCancellation()
+            latest
+        }
+        checks.check()
+        val failed = withTimeout(2_000) { checks.state.first { !it.checking } }
+        assertEquals(UpdateError.NETWORK, failed.error)
+        checks.check()
+        assertEquals(latest, withTimeout(2_000) { checks.state.first { !it.checking } }.available)
     }
 
     @Test

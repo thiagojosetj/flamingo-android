@@ -9,6 +9,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class UpdateError { NETWORK, UNAVAILABLE, INVALID }
 
@@ -27,11 +28,29 @@ internal data class UpdateState(
     val available: Release? get() = latest?.takeIf { it.isNewerThan(installed) }
 }
 
+/** All windows in this process share one consent decision and at most one request. Main thread only. */
+internal class UpdateWindows {
+    private var checks: UpdateChecks? = null
+    private var resumed = 0
+
+    fun get(create: () -> UpdateChecks) = checks ?: create().also { checks = it }
+
+    fun resume() {
+        resumed++
+        checks?.onOpen()
+    }
+
+    fun pause() {
+        if (--resumed == 0) checks?.cancelPending()
+    }
+}
+
 internal class UpdateChecks(
     initial: UpdateState,
     private val scope: CoroutineScope,
     private val save: (UpdateState) -> Unit,
     private val now: () -> Long,
+    private val timeoutMillis: Long = 20_000,
     private val fetch: suspend () -> Release,
 ) {
     private val mutable = MutableStateFlow(initial)
@@ -55,7 +74,12 @@ internal class UpdateChecks(
     fun onOpen() {
         if (!current.automatic) return
         val last = current.lastAttempt
-        if (last == null || now() - last !in 0L until intervalMillis) start(automatic = true)
+        val time = now()
+        when {
+            last == null || time - last >= intervalMillis -> start(automatic = true)
+            // A clock correction must neither trigger another request nor defer checks indefinitely.
+            time < last -> set(current.copy(lastAttempt = time))
+        }
     }
 
     fun check() = start(automatic = false)
@@ -66,7 +90,7 @@ internal class UpdateChecks(
         set(current.copy(checking = true, lastAttempt = now(), latest = null, error = null))
         request = scope.launch {
             val result = try {
-                val release = fetch()
+                val release = withTimeoutOrNull(timeoutMillis) { fetch() } ?: throw IOException()
                 current.copy(latest = release)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -80,6 +104,12 @@ internal class UpdateChecks(
             ensureActive()
             set(result.copy(checking = false))
         }
+    }
+
+    fun cancelPending() {
+        if (!current.checking) return
+        request?.cancel()
+        set(current.copy(checking = false))
     }
 
     fun clear() {

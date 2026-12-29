@@ -70,12 +70,13 @@ internal enum class Route {
 internal fun FlamingoApp(model: DiaryViewModel, state: DiaryState) {
     val actions = platformActions(model)
     val context = LocalContext.current
-    val checks = viewModel<UpdateViewModel>().checks
+    val updateModel = viewModel<UpdateViewModel>()
+    val checks = updateModel.checks
     val updates by checks.state.collectAsStateWithLifecycle()
     if (state.ready && state.profile.started) {
-        LifecycleResumeEffect(checks) {
-            checks.onOpen()
-            onPauseOrDispose {}
+        LifecycleResumeEffect(updateModel) {
+            updateModel.resume()
+            onPauseOrDispose { updateModel.pause() }
         }
     }
     val snackbar = remember { SnackbarHostState() }
