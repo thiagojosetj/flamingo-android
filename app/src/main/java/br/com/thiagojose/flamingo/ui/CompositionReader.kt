@@ -40,7 +40,10 @@ internal fun CompositionReader(
     var pasteFailed by remember { mutableStateOf(false) }
     val read = remember(text) { readCompositionText(text) }
     var edits by remember(text) { mutableStateOf(emptyMap<Field, String>()) }
-    val preview = remember(draft, read, edits) { CompositionPreview(draft, read, edits) }
+    var refillCleared by remember(text) { mutableStateOf(false) }
+    val preview = remember(draft, read, edits, pasteFailed, refillCleared) {
+        CompositionPreview(draft, read, edits, pasteFailed, refillCleared)
+    }
     val tooLong = text.length > MAX_COMPOSITION_TEXT
     fun replaceText(newText: String) {
         pasteFailed = false
@@ -79,8 +82,13 @@ internal fun CompositionReader(
                         }) { Text("Colar") }
                     },
                 )
-                if (pasteFailed) Caption("Copie o texto das medidas e toque em Colar.")
                 when {
+                    pasteFailed -> {
+                        Caption("Não foi possível colar. Copie o texto de uma medição e tente novamente.")
+                        if (text.isNotBlank() && !tooLong) {
+                            TextButton(onClick = { pasteFailed = false }) { Text("Retomar leitura anterior") }
+                        }
+                    }
                     tooLong -> Caption("O texto é muito longo. Selecione apenas uma medição.")
                     text.isBlank() -> Caption("Inclua o nome, o valor e a unidade de cada medida.")
                     !preview.matchesDay -> Text(
@@ -96,12 +104,22 @@ internal fun CompositionReader(
                     }
                     read.values.isEmpty() -> Caption("Nenhuma medida reconhecida. Confira se há um nome e a unidade kg, % ou L.")
                     else -> {
-                        if (preview.preserved.isNotEmpty()) {
-                            val names = preview.preserved.joinToString { it.title }
+                        val kept = preview.preserved - preview.cleared
+                        if (kept.isNotEmpty()) {
+                            val names = kept.joinToString { it.title }
                             Caption("Mantido como está no registro · $names")
+                        }
+                        if (preview.cleared.isNotEmpty()) {
+                            Caption("Você apagou do rascunho · " + preview.cleared.joinToString { it.title })
+                            TextButton(onClick = { refillCleared = !refillCleared }) {
+                                Text(if (refillCleared) "Manter em branco" else "Incluir na prévia")
+                            }
                         }
                         if (preview.suggestions.isNotEmpty()) {
                             Caption("Corrija os valores ou apague os que quiser ignorar.")
+                        }
+                        if (edits.isNotEmpty()) {
+                            Caption("Se alterar o texto de origem, a prévia será refeita sem essas correções.")
                         }
                         if (read.waterInLitres && Field.WATER_KG in preview.suggestions) {
                             Caption("Para água corporal, 1 L equivale a aproximadamente 1 kg.")

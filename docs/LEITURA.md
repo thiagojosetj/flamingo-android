@@ -7,7 +7,9 @@ O Flamingo pode preencher o formulário a partir do texto de uma medição do Sa
 3. Confira a data no topo e compare a prévia com o original. Corrija leituras imprecisas ou apague os valores que quiser ignorar. **Cancelar** descarta a prévia.
 4. Toque em **Preencher** para voltar ao formulário. Complete o peso se for uma nova pesagem e confira tudo antes de tocar em **Salvar registro**.
 
-Os campos já preenchidos e as medidas que você removeu ficam como estão. As medidas que você confirmar entram como registros manuais. A data permanece a escolhida no formulário.
+O leitor preserva os campos preenchidos e as medidas removidas de um registro salvo. Se você digitou um novo valor e o apagou no rascunho, use **Incluir na prévia** para voltar a receber uma sugestão nesse campo. As medidas confirmadas entram como registros manuais na data escolhida no formulário.
+
+Quando a colagem falha, **Preencher** fica desativado. Cole novamente ou toque em **Retomar leitura anterior** para recuperar a prévia com suas correções. Alterar o texto de origem gera outra prévia.
 
 ## Exemplo com dados fictícios
 
@@ -23,8 +25,9 @@ Gordura corporal 20 %
 - Rótulos em português ou inglês, com vírgula ou ponto e até duas casas decimais. O nome, o valor e a unidade podem vir em linhas consecutivas.
 - Peso, músculo esquelético, água corporal e massa magra em kg. Para água corporal em litros, a prévia indica a aproximação de 1 kg por litro.
 - Gordura corporal em %. O app ignora gordura em kg e percentuais de músculo ou água. Músculo esquelético e massa magra precisam ter seus próprios rótulos.
-- A leitura ignora valores sem identificação, sinais de variação, unidades incompatíveis e zeros. Se aparecerem dois resultados diferentes para um mesmo campo, selecione uma única medição.
-- Datas completas no formato dia/mês/ano ou ano-mês-dia devem coincidir com o registro. A ordem mês/dia/ano só é reconhecida quando o dia passa de 12. Confira sempre a data, especialmente se o texto tiver somente o dia e o mês.
+- A leitura ignora valores sem identificação, sinais de variação, unidades incompatíveis e zeros. Ela para ao encontrar uma seção de histórico, metas ou variações. Se aparecerem dois resultados diferentes para um mesmo campo, selecione uma única medição.
+- Datas completas no formato dia/mês/ano ou ano-mês-dia devem coincidir com o registro. A ordem mês/dia/ano só é reconhecida quando o dia passa de 12.
+- Cabeçalhos curtos como `26/03` e `26/03 às 07:40` precisam coincidir com o dia e o mês do registro. Uma fração isolada como `1/2` não identifica uma data. Confira sempre o ano e, se possível, inclua a data completa.
 
 A organização da tela e a seleção de texto podem variar conforme o aparelho e a versão do Samsung Health. Se faltar uma medida na prévia, preencha o campo diretamente no editor. Consulte as [orientações da Samsung sobre composição corporal](https://www.samsung.com/br/support/mobile-devices/meca-sua-composicao-corporal-com-a-serie-galaxy-watch/).
 

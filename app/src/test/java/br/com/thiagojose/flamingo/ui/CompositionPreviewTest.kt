@@ -26,6 +26,31 @@ class CompositionPreviewTest {
     }
 
     @Test
+    fun aFailedPasteBlocksStaleValuesWithoutLosingCorrectedSuggestions() {
+        val draft = MeasurementDraft(date)
+        val edits = mapOf(Field.WATER_KG to "42,5", Field.MUSCLE_KG to "")
+        val blocked = CompositionPreview(draft, reading, edits, pasteFailed = true)
+        assertTrue(blocked.accepted.isEmpty())
+        assertEquals("42,5", blocked.suggestions[Field.WATER_KG])
+        val resumed = CompositionPreview(draft, reading, edits, pasteFailed = false)
+        assertEquals("42,5", resumed.accepted[Field.WATER_KG])
+        assertTrue(Field.MUSCLE_KG !in resumed.accepted)
+    }
+
+    @Test
+    fun aClearedDraftFieldNeedsOptInAndSavedRemovalsStillStayEmpty() {
+        val draft = MeasurementDraft(date, Measurement(date, weightKg = 79.0, muscleKg = 34.0))
+            .edit(Field.WATER_KG, "40,5")
+            .edit(Field.WATER_KG, "")
+            .edit(Field.MUSCLE_KG, "")
+        val preview = CompositionPreview(draft, reading)
+        assertEquals(mapOf(Field.FAT_PERCENT to "21,5"), preview.accepted)
+        val unlocked = CompositionPreview(draft, reading, refillCleared = true)
+        assertEquals(mapOf(Field.FAT_PERCENT to "21,5", Field.WATER_KG to "40"), unlocked.accepted)
+        assertEquals(setOf(Field.WEIGHT_KG, Field.MUSCLE_KG), unlocked.preserved)
+    }
+
+    @Test
     fun reviewsOnlySuggestedFieldsAllowsOmissionsAndNormalizesDecimals() {
         val edits = mapOf(Field.FAT_PERCENT to "", Field.MUSCLE_KG to "30.75", Field.LEAN_KG to "45")
         val preview = CompositionPreview(MeasurementDraft(date), reading, edits)
