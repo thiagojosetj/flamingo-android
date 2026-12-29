@@ -69,19 +69,52 @@ if ((gh api "repos/$repo/commits/$tag" --jq .sha) -cne $env:GITHUB_SHA) {
     throw 'A tag publicada aponta para outra revisão.'
 }
 
-# Valida o endereço fixo do QR code sem enviar o token para o download.
+# Na repetição, a referência é a release original. Uma nova compilação pode ter bytes diferentes.
+$published = if ($ready) { gh api "repos/$repo/releases/tags/$tag" | ConvertFrom-Json } else { $previous }
+if ($published.tag_name -cne $tag -or $published.draft -or $published.prerelease -or
+    @($published.assets | Where-Object { $_.name -like '*.apk' }).Count -ne 1) {
+    throw 'Metadados da publicação incompatíveis com a versão estável.'
+}
+function Get-FlamingoPublishedAsset([string] $Name) {
+    $assets = @($published.assets | Where-Object { $_.name -ceq $Name })
+    if ($assets.Count -ne 1 -or $assets[0].state -cne 'uploaded' -or $assets[0].size -le 0 -or
+        $assets[0].browser_download_url -cne "$download/$Name" -or
+        $assets[0].digest -cnotmatch '\Asha256:[0-9a-f]{64}\z') {
+        throw "Metadados incompletos ou inválidos para $Name."
+    }
+    return $assets[0]
+}
+$apkAsset = Get-FlamingoPublishedAsset 'Flamingo.apk'
+$sumAsset = Get-FlamingoPublishedAsset 'SHA256SUMS.txt'
+if ($ready -and $apkAsset.digest -cne "sha256:$hash") {
+    throw 'O APK publicado diverge da primeira compilação assinada.'
+}
+
+# O APK vem do endereço do QR e a soma vem da tag. Os dois downloads são anônimos.
 $public = Join-Path $Directory 'download-publico.apk'
+$publicSums = Join-Path $Directory 'download-publico.txt'
 $stable = "$repoUrl/releases/latest/download/Flamingo.apk"
+$verified = $false
 for ($attempt = 1; $attempt -le 6; $attempt++) {
     try {
-        Invoke-WebRequest -Uri $stable -OutFile $public -TimeoutSec 60 -MaximumRedirection 5
-        if ((Get-FileHash -LiteralPath $public -Algorithm SHA256).Hash -eq $hash) {
-            "Versão [$tag]($repoUrl/releases/tag/$tag) conferida pelo link público." >> $env:GITHUB_STEP_SUMMARY
-            return
+        Invoke-WebRequest -Uri $stable -OutFile $public -TimeoutSec 40 -MaximumRedirection 5
+        Invoke-WebRequest -Uri "$download/SHA256SUMS.txt" -OutFile $publicSums -TimeoutSec 10 -MaximumRedirection 5
+        $publicHash = (Get-FileHash -LiteralPath $public -Algorithm SHA256).Hash.ToLowerInvariant()
+        $sumsHash = (Get-FileHash -LiteralPath $publicSums -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($apkAsset.digest -ceq "sha256:$publicHash" -and $sumAsset.digest -ceq "sha256:$sumsHash" -and
+            (Get-Item -LiteralPath $public).Length -eq $apkAsset.size -and
+            (Get-Item -LiteralPath $publicSums).Length -eq $sumAsset.size) {
+            $verified = $true
+            break
         }
     } catch {
         Write-Output "Download ainda indisponível na tentativa $attempt."
     }
     if ($attempt -lt 6) { Start-Sleep -Seconds (3 * $attempt) }
 }
-throw 'O download da versão estável não corresponde ao APK assinado.'
+if (-not $verified) { throw 'O download não corresponde aos arquivos publicados na versão estável.' }
+if ($sumAsset.size -gt 256 -or (Get-Content -LiteralPath $publicSums -Raw) -cnotmatch "\A$publicHash  Flamingo\.apk(?:\r?\n)?\z") {
+    throw 'SHA256SUMS.txt não confirma o APK público.'
+}
+& "$PSScriptRoot/Test-FlamingoApk.ps1" -Apk $public -Certificate $certificate -ExpectedVersion $Version -ExpectedCode $Code
+"Versão [$tag]($repoUrl/releases/tag/$tag) conferida pelo link público." >> $env:GITHUB_STEP_SUMMARY

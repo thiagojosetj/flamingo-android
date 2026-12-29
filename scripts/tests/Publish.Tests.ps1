@@ -6,6 +6,9 @@ param(
     [Parameter(Mandatory)][int] $Code
 )
 $ErrorActionPreference = 'Stop'
+function Stop-FlamingoPublishTestNetwork { throw 'O teste do candidato não pode acessar a rede.' }
+Set-Alias -Scope Local -Name gh -Value Stop-FlamingoPublishTestNetwork
+Set-Alias -Scope Local -Name Invoke-WebRequest -Value Stop-FlamingoPublishTestNetwork
 $folder = Join-Path ([IO.Path]::GetTempPath()) "flamingo-preview-$([guid]::NewGuid().ToString('N'))"
 $script = Join-Path $PSScriptRoot '../Publish-Flamingo.ps1'
 New-Item -ItemType Directory $folder | Out-Null
