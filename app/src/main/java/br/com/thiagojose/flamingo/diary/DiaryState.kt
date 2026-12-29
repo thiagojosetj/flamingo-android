@@ -1,0 +1,53 @@
+package br.com.thiagojose.flamingo.diary
+
+import br.com.thiagojose.flamingo.core.Field
+import br.com.thiagojose.flamingo.data.Entry
+import br.com.thiagojose.flamingo.data.ImportReport
+import br.com.thiagojose.flamingo.data.Origin
+import br.com.thiagojose.flamingo.health.HealthAvailability
+import br.com.thiagojose.flamingo.reminders.Reminder
+import br.com.thiagojose.flamingo.reminders.ReminderKind
+import java.time.LocalDate
+
+enum class Task { OPEN, SAVE, DELETE, READ, FILE, EXPORT, APPLY, ERASE }
+
+data class Access(
+    val status: HealthAvailability? = null,
+    val granted: Set<Field> = emptySet(),
+    val error: String? = null,
+) {
+    val connected get() = status == HealthAvailability.AVAILABLE && granted.isNotEmpty()
+}
+
+data class ImportPreview(
+    val origin: Origin,
+    val report: ImportReport,
+    val first: LocalDate,
+    val last: LocalDate,
+    val skipped: Int,
+    val duplicates: Int,
+    val invalidFields: Int,
+) {
+    val hasChanges get() = report.inserted + report.updated > 0
+    override fun toString() = "ImportPreview(…)"
+}
+
+data class DiaryState(
+    val ready: Boolean = false,
+    val loadFailed: Boolean = false,
+    val task: Task? = null,
+    val today: LocalDate = LocalDate.now(),
+    val profile: Profile = Profile(),
+    val entries: List<Entry> = emptyList(),
+    val editor: MeasurementDraft? = null,
+    val preview: ImportPreview? = null,
+    val access: Access = Access(),
+    val reminders: List<Reminder> = emptyList(),
+    val canNotify: Boolean = false,
+    val blockedChannels: Set<ReminderKind> = emptySet(),
+) {
+    val busy get() = task != null
+    val hasWeightToday get() = entries.any { it.measurement.date == today && it.measurement.weightKg != null }
+
+    override fun toString() = "DiaryState(…)"
+}

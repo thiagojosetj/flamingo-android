@@ -32,6 +32,9 @@ class SamsungHealth(context: Context) {
     private val permissionByField = types.mapValues { HealthPermission.getReadPermission(it.value) }
     val permissions: Set<String> = permissionByField.values.toSet()
 
+    fun allowedFields(permissions: Set<String>): Set<Field> =
+        permissionByField.filterValues { it in permissions }.keys
+
     fun availability(): HealthAvailability = when (HealthConnectClient.getSdkStatus(app)) {
         HealthConnectClient.SDK_AVAILABLE -> HealthAvailability.AVAILABLE
         HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthAvailability.UPDATE_REQUIRED
@@ -48,7 +51,7 @@ class SamsungHealth(context: Context) {
         check(availability() == HealthAvailability.AVAILABLE) { "Health Connect indisponível." }
         val client = HealthConnectClient.getOrCreate(app)
         val granted = client.permissionController.getGrantedPermissions()
-        val allowed = permissionByField.filterValues { it in granted }.keys
+        val allowed = allowedFields(granted)
         val now = Instant.now()
         val range = TimeRangeFilter.between(now.minus(READ_WINDOW), now)
         val origins = setOf(DataOrigin(SAMSUNG_HEALTH_PACKAGE))
