@@ -66,6 +66,7 @@ internal fun Settings(
                 when {
                     !state.access.connected -> "Configurar a integração"
                     prefs.automaticRead -> "Sincronizar ao abrir"
+                    state.access.directGranted -> "Leitura direta autorizada"
                     else -> "Conectado pelo Health Connect"
                 },
                 palette.tertiary,

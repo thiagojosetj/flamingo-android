@@ -64,6 +64,15 @@ private fun HealthPrivacy(onClose: () -> Unit) {
                         "dos últimos 30 dias pelo Health Connect. Só lê os dados que você autoriza e que o " +
                         "Samsung Health compartilha. O diário usa essas medidas para mostrar suas tendências.",
                 )
+                if (HAS_SAMSUNG_SDK) {
+                    PrivacySection(
+                        "Leitura direta opcional",
+                        "Com sua autorização, esta versão também pode ler a composição corporal no Samsung Health, " +
+                            "inclusive músculo esquelético. Os últimos 30 dias são consultados com o app aberto. " +
+                            "Se a leitura direta falhar, o Flamingo pode usar o Health Connect se você já o autorizou. " +
+                            "Para revogar o acesso direto, abra Samsung Health › Configurações › Apps › Flamingo.",
+                    )
+                }
                 PrivacySection(
                     "Armazenamento",
                     "Seu histórico fica no espaço privado do app, neste celular. O Flamingo não envia medidas " +

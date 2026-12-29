@@ -21,7 +21,8 @@ data class Access(
     val direct: DirectAccess? = null,
 ) {
     val connectGranted get() = status == HealthAvailability.AVAILABLE && granted.isNotEmpty()
-    val connected get() = direct == DirectAccess.GRANTED || connectGranted
+    val directGranted get() = direct == DirectAccess.GRANTED
+    val connected get() = directGranted || connectGranted
 
     internal fun afterRead(reading: SamsungReading): Access =
         if (reading.connectFields == null) copy(direct = reading.direct, error = null)
