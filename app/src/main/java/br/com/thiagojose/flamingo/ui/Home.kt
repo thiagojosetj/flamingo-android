@@ -56,6 +56,7 @@ internal fun Home(
     open: (Route) -> Unit,
     profile: () -> Unit,
     bmiInfo: () -> Unit,
+    updateVersion: String? = null,
 ) {
     val today = state.today
     val summary = remember(state.entries, today, state.profile.heightCm) {
@@ -87,6 +88,18 @@ internal fun Home(
             }
         }
         WeightHero(summary, today, record)
+        if (updateVersion != null) {
+            Panel(Modifier.testTag("home_update"), padding = 14.dp, onClick = { open(Route.UPDATES) }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Badge(R.drawable.ic_download, palette.secondary, 36.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text("Flamingo $updateVersion disponível", style = fonts.titleSmall)
+                        Text("Ver atualização", style = fonts.bodySmall, color = palette.onSurfaceVariant)
+                    }
+                    Glyph(R.drawable.ic_chevron_right, palette.primary, 18.dp)
+                }
+            }
+        }
         val currentWeight = summary.latest?.weightKg
         if (currentWeight != null) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
