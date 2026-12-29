@@ -114,7 +114,7 @@ internal fun Confirm(
 @Composable
 internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: MeasurementDraft, startWithReader: Boolean) {
     // Changing the date inside the editor must not reopen a dismissed reader.
-    var reading by rememberSaveable { mutableStateOf(startWithReader) }
+    var reading by rememberSaveable { mutableStateOf(startWithReader || model.sharedImage != null) }
     key(draft.date) {
         var calendar by rememberSaveable { mutableStateOf(false) }
         val focus = LocalFocusManager.current
@@ -242,11 +242,15 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
             onApply = { values ->
                 if (!state.busy) {
                     values.forEach { (field, text) -> model.enter(field, text) }
+                    model.forgetImage()
                     reading = false
                 }
             },
-            onDismiss = { reading = false },
-            sourcePicker = { onText -> ScreenshotPicker(onText) },
+            onDismiss = {
+                model.forgetImage()
+                reading = false
+            },
+            sourcePicker = { onText -> ScreenshotPicker(onText, model.sharedImage, model::forgetImage) },
         )
         if (calendar) DiaryCalendar(draft.date, state.today, { calendar = false }) { date ->
             calendar = false

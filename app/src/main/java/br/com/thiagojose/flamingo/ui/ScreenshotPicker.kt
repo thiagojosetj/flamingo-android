@@ -2,10 +2,12 @@ package br.com.thiagojose.flamingo.ui
 
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,33 +33,44 @@ internal sealed interface CaptureRead {
 }
 
 @Composable
-internal fun ScreenshotPicker(report: (CaptureRead) -> Unit) {
+internal fun ScreenshotPicker(
+    report: (CaptureRead) -> Unit,
+    sharedImage: Uri? = null,
+    onSharedRead: () -> Unit = {},
+) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var reading by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri == null || reading) return@rememberLauncherForActivityResult
+    suspend fun read(uri: Uri) {
+        if (reading) return
         reading = true
         report(CaptureRead.Loading)
-        scope.launch {
-            try {
-                val text = withContext(Dispatchers.IO) {
-                    require(uri.scheme == ContentResolver.SCHEME_CONTENT)
-                    val bytes = requireNotNull(context.contentResolver.openInputStream(uri)).use(::readImageBytes)
-                    readCompositionImage(context, bytes)
-                }
-                report(if (text.isBlank()) CaptureRead.Failure(IMAGE_ERROR) else CaptureRead.Result(text))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // Nunca propague o caminho, o conteúdo da leitura ou o erro do provedor.
-                report(CaptureRead.Failure(IMAGE_ERROR))
-            } catch (_: LinkageError) {
-                report(CaptureRead.Failure("Leitura de imagem indisponível neste aparelho. Cole o texto das medidas."))
-            } finally {
-                reading = false
+        try {
+            val text = withContext(Dispatchers.IO) {
+                require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+                val bytes = requireNotNull(context.contentResolver.openInputStream(uri)).use(::readImageBytes)
+                readCompositionImage(context, bytes)
             }
+            report(if (text.isBlank()) CaptureRead.Failure(IMAGE_ERROR) else CaptureRead.Result(text))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Nunca propague o caminho, o conteúdo da leitura ou o erro do provedor.
+            report(CaptureRead.Failure(IMAGE_ERROR))
+        } catch (_: LinkageError) {
+            report(CaptureRead.Failure("Leitura de imagem indisponível neste aparelho. Cole o texto das medidas."))
+        } finally {
+            reading = false
         }
+    }
+    LaunchedEffect(Unit) {
+        if (sharedImage != null) {
+            read(sharedImage)
+            onSharedRead()
+        }
+    }
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { read(uri) }
     }
     Action(
         label = if (reading) "Lendo no aparelho…" else "Escolher captura de tela",
