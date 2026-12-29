@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.LinearProgressIndicator
@@ -24,6 +25,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import br.com.thiagojose.flamingo.R
+import br.com.thiagojose.flamingo.updates.AutoStatus
+import br.com.thiagojose.flamingo.updates.AutoUpdateState
 import br.com.thiagojose.flamingo.updates.REPOSITORY
 import br.com.thiagojose.flamingo.updates.Release
 import br.com.thiagojose.flamingo.updates.UpdateError
@@ -39,6 +42,9 @@ internal fun UpdatesScreen(
     onDownload: (Release) -> Boolean,
     onObtainium: () -> Boolean,
     onBack: () -> Unit,
+    autoUpdate: AutoUpdateState = AutoUpdateState(),
+    onAutoUpdate: (Boolean) -> Unit = {},
+    onAuthorizeInstall: () -> Unit = {},
 ) {
     val release = state.available
     var missingObtainium by remember { mutableStateOf(false) }
@@ -54,6 +60,9 @@ internal fun UpdatesScreen(
             )
             Caption("A consulta usa a internet e mostra a última versão pública do GitHub. Nenhuma medida é enviada.")
         }
+        if (autoUpdate.supported) {
+            AutomaticInstallation(autoUpdate, onAutoUpdate, onAuthorizeInstall)
+        }
         Panel {
             Row(
                 Modifier.fillMaxWidth().testTag("updates_automatic")
@@ -63,14 +72,14 @@ internal fun UpdatesScreen(
                 Text("Verificar ao abrir", Modifier.weight(1f), style = fonts.titleMedium)
                 Switch(checked = state.automatic, onCheckedChange = null)
             }
-            Caption("Ao ativar esta opção ou voltar ao app, o Flamingo consulta o GitHub no máximo uma vez a cada 24 horas. Se houver novidade, você verá um aviso em Hoje.")
+            Caption("Mostra um aviso em Hoje se houver uma nova versão. Ao ativar ou voltar ao app, o Flamingo consulta o GitHub no máximo uma vez a cada 24 horas.")
         }
-        Panel(gap = 8.dp) {
-            Text("Em segundo plano", style = fonts.titleMedium)
-            Caption("Se você usa o Obtainium, adicione o Flamingo para acompanhar versões mesmo com o diário fechado. O Android pode pedir confirmação para instalar.")
-            Action(
-                "Abrir no Obtainium", Modifier.testTag("updates_obtainium"), secondary = true,
-            ) { missingObtainium = !onObtainium() }
+        Panel(gap = 4.dp) {
+            Caption("Se você já usa o Obtainium, pode acompanhar as versões do Flamingo por lá.")
+            TextButton(
+                onClick = { missingObtainium = !onObtainium() },
+                modifier = Modifier.testTag("updates_obtainium"),
+            ) { Text("Abrir no Obtainium") }
             if (missingObtainium) {
                 Caption(
                     "Não foi possível abrir o Obtainium. Você pode verificar acima ou adicionar este endereço no aplicativo.",
@@ -78,6 +87,68 @@ internal fun UpdatesScreen(
                 )
                 SelectionContainer { Text(REPOSITORY, style = fonts.bodySmall, color = palette.primary) }
             }
+        }
+    }
+}
+
+@Composable
+private fun AutomaticInstallation(
+    state: AutoUpdateState,
+    onChange: (Boolean) -> Unit,
+    onAuthorize: () -> Unit,
+) {
+    var confirm by remember(state.enabled) { mutableStateOf(false) }
+    Panel {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("updates_auto_install")
+                .toggleable(state.enabled, role = Role.Switch) { enable ->
+                    if (enable) confirm = true else onChange(false)
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Atualizar automaticamente", Modifier.weight(1f), style = fonts.titleMedium)
+            Switch(checked = state.enabled, onCheckedChange = null)
+        }
+        if (!state.enabled) {
+            Caption("O Flamingo pode baixar e instalar novas versões oficiais em segundo plano, mesmo com o diário fechado.")
+        } else {
+            if (!state.authorized) {
+                Caption("Para continuar, autorize o Flamingo em “Instalar apps desconhecidos” nas configurações do Android.")
+                Action(
+                    "Abrir configurações", Modifier.testTag("updates_authorize_install"),
+                    R.drawable.ic_settings_2, secondary = true, onClick = onAuthorize,
+                )
+            }
+            if (state.authorized || state.status == AutoStatus.NEEDS_CONFIRMATION) {
+                val version = state.version?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                val description = when (state.status) {
+                    AutoStatus.IDLE -> "Aguardando o celular ficar ocioso em uma rede não tarifada."
+                    AutoStatus.CHECKING -> "Verificando se há uma nova versão no GitHub…"
+                    AutoStatus.CURRENT -> "O Flamingo está atualizado."
+                    AutoStatus.INSTALLING -> "Instalando a atualização$version…"
+                    AutoStatus.NEEDS_CONFIRMATION ->
+                        "O Android pediu confirmação. Toque em “Verificar agora” e depois em “Baixar APK” para atualizar manualmente."
+                    AutoStatus.FAILED -> "Não foi possível concluir a atualização. Você pode tentar manualmente."
+                }
+                Caption(
+                    description,
+                    Modifier.testTag("updates_auto_status").semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+    if (confirm) {
+        Confirm(
+            title = "Ativar atualizações automáticas?",
+            text = "O Flamingo poderá baixar e instalar novas versões sem perguntar a cada vez. Ele usará apenas o APK do repositório oficial no GitHub e verificará a assinatura. Nenhum dado do diário será enviado.\n\n" +
+                "A tentativa ocorre a cada 6 horas, aproximadamente, com o celular ocioso em uma rede não tarifada. O Android pode adiar ou pedir sua confirmação.\n\n" +
+                "Para instalar, o Flamingo precisa da permissão “Instalar apps desconhecidos”. Você pode desligar esta opção a qualquer momento.",
+            action = "Ativar",
+            dismiss = { confirm = false },
+        ) {
+            confirm = false
+            onChange(true)
         }
     }
 }

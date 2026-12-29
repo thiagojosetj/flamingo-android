@@ -26,7 +26,18 @@ internal class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun resume() = windows.resume()
+    val auto = AutoUpdates.get(app)
+
+    fun resume() {
+        auto.refresh()
+        windows.resume()
+    }
+
+    fun clear() {
+        auto.enable(false)
+        checks.clear()
+    }
+
     fun pause() = windows.pause()
 }
 

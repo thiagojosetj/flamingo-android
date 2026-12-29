@@ -3,10 +3,12 @@ package br.com.thiagojose.flamingo.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.thiagojose.flamingo.diary.DiaryState
+import br.com.thiagojose.flamingo.updates.AutoStatus
+import br.com.thiagojose.flamingo.updates.AutoUpdateState
 import br.com.thiagojose.flamingo.updates.Release
 import br.com.thiagojose.flamingo.updates.UpdateError
 import br.com.thiagojose.flamingo.updates.UpdateState
@@ -31,6 +35,9 @@ class UpdatesScreenTest {
     private val release = Release("1.10.0", 8_500_000, null)
     private var state by mutableStateOf(UpdateState("1.2.0"))
     private var download: String? = null
+    private var autoUpdate by mutableStateOf(AutoUpdateState())
+    private val choices = mutableListOf<Boolean>()
+    private var permissionRequests = 0
 
     private fun show() {
         compose.setContent {
@@ -40,9 +47,100 @@ class UpdatesScreenTest {
                     onAutomatic = { state = state.copy(automatic = it) },
                     onDownload = { download = it.downloadUrl; true },
                     onObtainium = { false }, onBack = {},
+                    autoUpdate = autoUpdate,
+                    onAutoUpdate = { enabled ->
+                        choices.add(enabled)
+                        autoUpdate = autoUpdate.copy(enabled = enabled)
+                    },
+                    onAuthorizeInstall = { permissionRequests++ },
                 )
             }
         }
+    }
+
+    @Test
+    fun unsupportedDevicesKeepManualChecksAndTheOptionalExternalUpdater() {
+        show()
+        compose.onNodeWithTag("updates_auto_install").assertDoesNotExist()
+        compose.onNodeWithTag("updates_authorize_install").assertDoesNotExist()
+        compose.onNodeWithTag("updates_check").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("updates_obtainium").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun installingNeedsConsentAndOpeningAndroidSettingsIsASeparateAction() {
+        autoUpdate = AutoUpdateState(supported = true)
+        show()
+        val install = compose.onNodeWithTag("updates_auto_install")
+        val authorize = compose.onNodeWithTag("updates_authorize_install")
+        install.performScrollTo().assertIsOff().performClick()
+        compose.onNodeWithText("rede não tarifada", substring = true).assertExists()
+        compose.onNodeWithText("Instalar apps desconhecidos", substring = true).assertExists()
+        compose.onNodeWithText("Cancelar").performClick()
+        install.assertIsOff()
+        authorize.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(emptyList<Boolean>(), choices) }
+
+        install.performScrollTo().performClick()
+        compose.onNodeWithTag("dialog_confirm").performClick()
+        install.assertIsOn()
+        compose.onNodeWithTag("updates_automatic").assertIsOff()
+        compose.runOnIdle {
+            assertEquals(listOf(true), choices)
+            assertEquals(0, permissionRequests)
+            assertNull(download)
+        }
+        authorize.performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, permissionRequests) }
+        install.performScrollTo().performClick().assertIsOff()
+        authorize.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(true, false), choices) }
+    }
+
+    @Test
+    fun alreadyAuthorizedDeviceStillAsksBeforeEnablingAndCanDisableDuringInstallation() {
+        autoUpdate = AutoUpdateState(supported = true, authorized = true)
+        state = state.copy(automatic = true)
+        show()
+        val install = compose.onNodeWithTag("updates_auto_install")
+        install.performScrollTo().performClick()
+        compose.onNodeWithTag("dialog_confirm").performClick()
+        compose.onNodeWithTag("updates_authorize_install").assertDoesNotExist()
+        val status = compose.onNodeWithTag("updates_auto_status")
+        for ((phase, description) in listOf(
+            AutoStatus.IDLE to "Aguardando",
+            AutoStatus.CHECKING to "Verificando",
+            AutoStatus.CURRENT to "atualizado",
+            AutoStatus.FAILED to "Não foi possível",
+            AutoStatus.INSTALLING to "1.10.0",
+        )) {
+            compose.runOnIdle { autoUpdate = autoUpdate.copy(status = phase, version = "1.10.0") }
+            status.performScrollTo().assert(hasText(description, substring = true))
+        }
+        install.performScrollTo().performClick().assertIsOff()
+        status.assertDoesNotExist()
+        compose.onNodeWithTag("updates_automatic").assertIsOn()
+        compose.runOnIdle {
+            assertEquals(listOf(true, false), choices)
+            assertEquals(0, permissionRequests)
+        }
+    }
+
+    @Test
+    fun confirmationRequiredGuidesToTheManualPathWithoutTriggeringADownload() {
+        autoUpdate = AutoUpdateState(true, true, true, AutoStatus.NEEDS_CONFIRMATION, "1.10.0")
+        show()
+        compose.onNodeWithTag("updates_auto_status").performScrollTo()
+            .assert(hasText("Verificar agora", substring = true))
+            .assert(hasText("Baixar APK", substring = true))
+        compose.onNodeWithTag("updates_check").performScrollTo().performClick()
+        compose.runOnIdle { state = state.copy(checking = false, latest = release) }
+        compose.runOnIdle {
+            assertEquals(0, permissionRequests)
+            assertNull(download)
+        }
+        compose.onNodeWithTag("updates_download").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(release.downloadUrl, download) }
     }
 
     @Test

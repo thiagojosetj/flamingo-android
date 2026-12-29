@@ -29,6 +29,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,6 +74,15 @@ internal fun FlamingoApp(model: DiaryViewModel, state: DiaryState) {
     val updateModel = viewModel<UpdateViewModel>()
     val checks = updateModel.checks
     val updates by checks.state.collectAsStateWithLifecycle()
+    val auto = updateModel.auto
+    val autoState by auto.state.collectAsStateWithLifecycle()
+    // Keep edits safe even if the screen goes off or a picker covers this window.
+    if (state.editor != null || state.preview != null || state.busy) {
+        DisposableEffect(auto) {
+            auto.hold()
+            onDispose { auto.release() }
+        }
+    }
     if (state.ready && state.profile.started) {
         LifecycleResumeEffect(updateModel) {
             updateModel.resume()
@@ -136,11 +146,18 @@ internal fun FlamingoApp(model: DiaryViewModel, state: DiaryState) {
                                 { model.checkAccess() }, actions, { model.edit(state.today) }, ::back,
                             )
                             Route.REMINDERS -> ReminderScreen(state, model::reminder, actions, ::back)
-                            Route.DATA -> DataScreen(state, model, actions, checks::clear, ::back)
+                            Route.DATA -> DataScreen(state, model, actions, updateModel::clear, ::back)
                             Route.ABOUT -> About(::back)
                             Route.UPDATES -> UpdatesScreen(
                                 updates, checks::check, checks::automatic, context::openDownload,
                                 context::openObtainium, ::back,
+                                autoUpdate = autoState,
+                                onAutoUpdate = auto::enable,
+                                onAuthorizeInstall = {
+                                    if (!auto.openPermission(context)) {
+                                        model.message("Não foi possível abrir a permissão. Use a atualização manual.")
+                                    }
+                                },
                             )
                         }
                     }

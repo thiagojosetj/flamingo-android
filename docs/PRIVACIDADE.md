@@ -8,7 +8,7 @@ O app guarda em espaço privado as medidas com data e origem, o perfil, as prefe
 
 ## Samsung Health e permissões
 
-A conexão é opcional. Você escolhe se libera a leitura de peso, gordura corporal, água corporal e massa magra. Com o app aberto, o Flamingo consulta pelo Health Connect só o que o Samsung Health compartilhou nos **últimos 30 dias**. Para músculo esquelético, use a entrada manual ou o CSV de peso da Samsung.
+A conexão é opcional. Você escolhe se libera a leitura de peso, gordura corporal, água corporal e massa magra. Com o app aberto, o Flamingo consulta pelo Health Connect só o que o Samsung Health compartilhou nos **últimos 30 dias**. Para músculo esquelético, use o [leitor local](LEITURA.md), a entrada manual ou o CSV de peso da Samsung. A [integração direta](SAMSUNG-DIRETO.md) exige uma compilação separada e autorização da Samsung.
 
 **Sincronizar agora** mostra uma prévia. **Sincronizar ao abrir** importa sem prévia ao ativar a opção e ao voltar ao app. Ambas preservam os valores digitados e os registros originais.
 
@@ -24,16 +24,24 @@ Se você desligar **Verificar ao abrir**, o Flamingo cancela a consulta automát
 
 Ao tocar em **Baixar APK**, você pede ao Android para abrir o link no navegador ou no aplicativo associado ao GitHub. Se nenhum app abrir o endereço, você poderá copiá-lo. O Android controla a instalação. O atalho opcional para o Obtainium compartilha o endereço público do repositório com ele. O navegador e os demais aplicativos têm configurações próprias.
 
+### Instalação automática opcional
+
+**Atualizar automaticamente** começa desligado e exige consentimento separado. A permissão especial do Android para instalar apps de fontes externas confere capacidade de instalação à fonte autorizada. O Flamingo restringe seu uso ao próprio pacote com o certificado da distribuição. Ele não solicita acesso privilegiado de instalação, leitura da lista de aplicativos nem acesso ao armazenamento compartilhado.
+
+Durante a [atualização automática](ATUALIZACOES.md), o sistema verifica as condições de rede e de inatividade. O app pode consultar o GitHub em segundo plano e baixar o APK pelo serviço de distribuição do próprio GitHub. Os servidores recebem o endereço IP e os dados técnicos da requisição, incluindo a versão pública solicitada. O arquivo temporário fica em armazenamento privado. O app guarda o consentimento, a situação da instalação e a versão em processamento. Não há envio de dados de saúde.
+
+Desligar a opção cancela o agendamento. Uma instalação que o Android já recebeu pode terminar. A autorização do sistema é independente e pode ser revogada em **Instalar apps desconhecidos → Flamingo**.
+
 ## Arquivos e lembretes
 
-O app acessa apenas o arquivo escolhido. **O CSV exportado contém datas e medidas em texto simples.** Prefira uma pasta privada. Se escolher a nuvem, o serviço poderá receber o arquivo.
+O seletor do Android libera a captura ou o CSV que você escolher. O leitor de imagens processa os pixels no próprio celular e não guarda a captura. O app só lê o texto copiado quando você toca em **Colar**. A foto original e o histórico da área de transferência são controlados pelo aparelho. **O CSV exportado contém datas e medidas em texto simples.** Prefira uma pasta privada. Se escolher a nuvem, o serviço poderá receber o arquivo.
 
 Os avisos locais de pesagem e refeições começam desligados e não mostram medidas. Controle-os em **Ajustes → Lembretes**.
 
 ## Como apagar
 
 - Em **Evolução**, abra o dia e toque em **Excluir registro**. O diário mantém só a data para impedir a reimportação automática. Uma importação confirmada pode restaurar o dia.
-- **Ajustes → Cópias e privacidade → Apagar todos os dados locais** remove o diário, as datas excluídas, o perfil, as preferências e os dados da última verificação de versão. Também desliga os lembretes, a sincronização e a verificação de atualizações ao abrir. Gerencie arquivos exportados, downloads, o Obtainium e permissões do Health Connect separadamente.
+- **Ajustes → Cópias e privacidade → Apagar todos os dados locais** remove o diário, as datas excluídas, o perfil, as preferências e os dados da última verificação de versão. Também desliga os lembretes, a sincronização e as opções de atualização automática. Gerencie arquivos exportados, downloads, o Obtainium e permissões do Android separadamente.
 
 ## Contato
 
