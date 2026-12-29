@@ -1,6 +1,6 @@
 # Privacidade no Flamingo
 
-O Flamingo funciona sem conta, internet ou anúncios. Calcula o IMC e as tendências no celular, sem enviar medidas a servidores.
+O diário funciona sem conta, conexão com a internet ou anúncios. O Flamingo calcula o IMC e as tendências no celular, sem enviar medidas a servidores.
 
 ## O que fica no celular
 
@@ -14,6 +14,14 @@ A conexão é opcional. Você escolhe se libera a leitura de peso, gordura corpo
 
 Revogue o acesso em **Health Connect → Permissões de apps → Flamingo**. Isso interrompe novas leituras e mantém as cópias já importadas.
 
+## Atualizações pelo GitHub
+
+Em **Ajustes → Atualizações**, **Verificar agora** consulta a [última versão pública do Flamingo](https://api.github.com/repos/thiagojosetj/flamingo-android/releases/latest). **Verificar ao abrir** começa desligado. Ao ativar a opção e ao voltar ao app, o Flamingo faz a consulta se já passaram 24 horas desde a última tentativa ou se ainda não houve consulta. Você pode desligar a opção a qualquer momento e continuar verificando manualmente.
+
+A permissão de internet permite essa consulta por HTTPS. O GitHub recebe o endereço IP da conexão e cabeçalhos técnicos comuns, incluindo o nome do aplicativo. O Flamingo não envia medidas, perfil, identificadores do aparelho, tokens ou a versão instalada. A comparação acontece no celular. O app guarda em espaço privado a opção de verificação, a hora da tentativa e os dados públicos da versão encontrada, como tamanho e soma de verificação do APK quando disponível.
+
+O download só começa quando você toca em **Baixar APK**. O link abre no navegador e o Android controla a instalação. O atalho opcional para o Obtainium compartilha o endereço público do repositório com esse outro aplicativo. O navegador e o Obtainium têm configurações próprias.
+
 ## Arquivos e lembretes
 
 O app acessa apenas o arquivo escolhido. **O CSV exportado contém datas e medidas em texto simples.** Prefira uma pasta privada. Se escolher a nuvem, o serviço poderá receber o arquivo.
@@ -23,7 +31,7 @@ Os avisos locais de pesagem e refeições começam desligados e não mostram med
 ## Como apagar
 
 - Em **Evolução**, abra o dia e toque em **Excluir registro**. O diário mantém só a data para impedir a reimportação automática. Uma importação confirmada pode restaurar o dia.
-- **Ajustes → Cópias e privacidade → Apagar todos os dados locais** remove o diário, as datas excluídas, o perfil e as preferências. Também desliga os lembretes e a sincronização. Gerencie arquivos exportados e permissões do Health Connect separadamente.
+- **Ajustes → Cópias e privacidade → Apagar todos os dados locais** remove o diário, as datas excluídas, o perfil, as preferências e os dados da última verificação de versão. Também desliga os lembretes, a sincronização e a verificação de atualizações ao abrir. Gerencie arquivos exportados, downloads, o Obtainium e permissões do Health Connect separadamente.
 
 ## Contato
 
