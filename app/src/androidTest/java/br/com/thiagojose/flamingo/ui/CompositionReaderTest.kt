@@ -66,7 +66,7 @@ class CompositionReaderTest {
                     onDismiss = { dismissed++ },
                     initialText = "Músculo esquelético 30 kg",
                     sourcePicker = { onText ->
-                        TextButton(onClick = { onText("Músculo esquelético 32 kg") }) { Text("Outra leitura") }
+                        TextButton(onClick = { onText(CaptureRead.Result("Músculo esquelético 32 kg")) }) { Text("Outra leitura") }
                     },
                 )
             }
@@ -80,6 +80,33 @@ class CompositionReaderTest {
             assertTrue(applied.isEmpty())
             assertEquals(1, dismissed)
         }
+    }
+
+    @Test
+    fun readingLocksEditsAndSubmissionButKeepsCancelAvailable() {
+        lateinit var signal: (CaptureRead) -> Unit
+        compose.setContent {
+            FlamingoTheme(dark = false) {
+                CompositionReader(
+                    draft = MeasurementDraft(date),
+                    onApply = { applied += it },
+                    onDismiss = {},
+                    initialText = "Peso 71 kg",
+                    sourcePicker = { callback -> signal = callback },
+                )
+            }
+        }
+        compose.runOnIdle { signal(CaptureRead.Loading) }
+        compose.onNodeWithTag("composition_text").assertIsNotEnabled()
+        compose.onNodeWithText("Colar").assertIsNotEnabled()
+        compose.onNodeWithTag("review_WEIGHT_KG").assertDoesNotExist()
+        compose.onNodeWithTag("composition_apply").assertIsNotEnabled()
+        compose.onNodeWithText("Cancelar").assertIsEnabled()
+        compose.runOnIdle { signal(CaptureRead.Result("Peso 77 kg")) }
+        compose.onNodeWithTag("composition_text").assertIsEnabled()
+        compose.onNodeWithTag("review_WEIGHT_KG").assert(hasText("77"))
+        compose.onNodeWithTag("composition_apply").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(listOf(mapOf(Field.WEIGHT_KG to "77")), applied) }
     }
 
     @Test

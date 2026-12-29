@@ -112,13 +112,14 @@ internal fun Confirm(
 }
 
 @Composable
-internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: MeasurementDraft) {
+internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: MeasurementDraft, startWithReader: Boolean) {
+    // Changing the date inside the editor must not reopen a dismissed reader.
+    var reading by rememberSaveable { mutableStateOf(startWithReader) }
     key(draft.date) {
         var calendar by rememberSaveable { mutableStateOf(false) }
         val focus = LocalFocusManager.current
         val result = remember(draft) { draft.validate() }
-        var expanded by rememberSaveable { mutableStateOf(false) }
-        var reading by remember { mutableStateOf(false) }
+        var expanded by rememberSaveable { mutableStateOf(reading) }
         var showErrors by remember { mutableStateOf(false) }
         var delete by remember { mutableStateOf(false) }
         var discard by remember { mutableStateOf(false) }
@@ -165,7 +166,7 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                         WeightInput(
                             draft.text[Field.WEIGHT_KG].orEmpty(),
                             if (showErrors) result.errors[Field.WEIGHT_KG] else null,
-                            autofocus = !exists,
+                            autofocus = !exists && !reading,
                             enabled = !state.busy,
                             onDone = ::save,
                         ) { model.enter(Field.WEIGHT_KG, it) }
@@ -198,7 +199,7 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                                     focus.clearFocus()
                                     reading = true
                                 }
-                                Caption("Use o texto do Samsung Health para preencher os campos vazios.")
+                                Caption("Use uma captura ou o texto do Samsung Health para completar os campos vazios.")
                                 for (field in listOf(Field.FAT_PERCENT, Field.MUSCLE_KG, Field.WATER_KG, Field.LEAN_KG)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         DecimalField(
@@ -245,6 +246,7 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                 }
             },
             onDismiss = { reading = false },
+            sourcePicker = { onText -> ScreenshotPicker(onText) },
         )
         if (calendar) DiaryCalendar(draft.date, state.today, { calendar = false }) { date ->
             calendar = false

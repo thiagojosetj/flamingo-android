@@ -107,7 +107,7 @@ class SamsungConnectionTest {
                     HealthScreen(
                         DiaryState(ready = true, access = access), onMessage = {},
                         onRead = { events += "sync" }, onAutomatic = { if (it) events += "auto" },
-                        onRetry = {}, actions = actions, onBack = {},
+                        onRetry = {}, actions = actions, onReadToday = { events += "composeToday" }, onBack = {},
                     )
                 }
             }

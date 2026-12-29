@@ -53,10 +53,19 @@ private val shortDate = Regex(
 private val dateContext = Regex("""composicao corporal|body composition|hoje|ontem|today|yesterday|.*(?:kg|%| l)\)?""")
 private val nextLabel = Regex("""[;|•]|(?<=kg|%| l) (?=(?:${labels.keys.joinToString("|")})\b)""")
 private const val NUMBER = """[0-9]{1,4}(?:[.,][0-9]{1,2})?"""
+private val unsignedValue = Regex("""$NUMBER *(kg|%|l)?""")
 private val measure = Regex(
     """([a-z -]{2,48}?) *:? *($NUMBER) *(kg|%|l)""" +
-        """(?: *(?:\([+−-]|[↑↓▲▼△▽↗↘+−]) *$NUMBER *(?:kg|%|l)?\)?)?""",
+        """(?: *(?:\([+−-]|[↑↓▲▼△▽↗↘+−]) *$NUMBER *(?:kg|%|l)?\)?)?""" +
+        """(?: *$NUMBER *(kg|%|l))?""",
 )
+
+/** OCR can drop the arrow and place a change before or after the actual result. */
+private fun nextUnsignedUnit(rows: List<String>, index: Int): String? {
+    val next = rows.getOrNull(index) ?: return null
+    val match = unsignedValue.matchEntire(next) ?: return null
+    return match.groups[1]?.value ?: rows.getOrNull(index + 1)
+}
 
 /** A short date needs its own heading. Avoid reading fragments of ratios, scores and BMI as dates. */
 private fun shortHeading(line: String, previous: String?): String? {
@@ -95,10 +104,16 @@ internal fun readCompositionText(text: String): CompositionRead {
         for (extra in 0..3) {
             val match = measure.matchEntire(line)
             if (match != null) {
-                val (name, raw, unit) = match.destructured
+                val (name, raw, unit, secondUnit) = match.destructured
                 val field = labels[name] ?: break
                 if (unit == "l" && field != Field.WATER_KG) break
                 if ((unit == "%") != (field == Field.FAT_PERCENT)) break
+                if (unit == secondUnit || unit == nextUnsignedUnit(rows, index + extra)) {
+                    ambiguous.add(field)
+                    index += extra
+                    break
+                }
+                if (secondUnit.isNotEmpty()) break
                 val value = field.parse(raw)?.takeIf { it > 0 } ?: break
                 if (unit == "l") litres = true
                 if (values.put(field, value)?.let { it != value } == true) ambiguous.add(field)

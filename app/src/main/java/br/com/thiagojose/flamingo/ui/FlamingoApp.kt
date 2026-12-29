@@ -121,7 +121,7 @@ internal fun FlamingoApp(model: DiaryViewModel, state: DiaryState) {
                         model.start(height)
                         if (weigh) model.edit(state.today)
                     }
-                    state.editor != null -> Editor(state, model, state.editor)
+                    state.editor != null -> Editor(state, model, state.editor, startWithReader = route == Route.HEALTH)
                     else -> screens.SaveableStateProvider(route.name) {
                         when (route) {
                             Route.HOME -> Home(
@@ -133,7 +133,7 @@ internal fun FlamingoApp(model: DiaryViewModel, state: DiaryState) {
                             Route.SETTINGS -> Settings(state, model, ::open, updates) { profile = true }
                             Route.HEALTH -> HealthScreen(
                                 state, model::message, { model.readSamsung() }, model::automaticRead,
-                                { model.checkAccess() }, actions, ::back,
+                                { model.checkAccess() }, actions, { model.edit(state.today) }, ::back,
                             )
                             Route.REMINDERS -> ReminderScreen(state, model::reminder, actions, ::back)
                             Route.DATA -> DataScreen(state, model, actions, checks::clear, ::back)

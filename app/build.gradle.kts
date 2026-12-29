@@ -46,7 +46,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "ocr-rules.pro")
         }
     }
 
@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.vm)
     implementation(libs.coroutines)
     implementation(libs.androidx.health)
+    implementation(libs.tesseract) { isTransitive = false }
     if (samsungAar != null) {
         implementation(files(samsungAar))
         implementation("com.google.code.gson:gson:2.11.0")

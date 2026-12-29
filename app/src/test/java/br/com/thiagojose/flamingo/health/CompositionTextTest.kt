@@ -144,6 +144,42 @@ class CompositionTextTest {
     }
 
     @Test
+    fun refusesUnmarkedOcrColumnsInEitherOrderEvenWhenTheUnitsWrap() {
+        val layouts = listOf(
+            "Músculo esquelético\n0,3 kg\n32,4 kg",
+            "Músculo esquelético 32,4 kg 0,3 kg",
+            "Skeletal muscle 0.3kg 32.4kg",
+            "Músculo esquelético\n0,3\nkg\n32,4\nkg",
+            "Músculo esquelético 32,4 kg | 0,3 kg",
+        )
+        for (layout in layouts) {
+            val read = readCompositionText(layout + "\nPeso 78 kg")
+            assertEquals(layout, setOf(Field.MUSCLE_KG), read.ambiguous)
+            assertEquals(layout, mapOf(Field.WEIGHT_KG to 78.0), read.values)
+        }
+    }
+
+    @Test
+    fun flagsUnmarkedColumnsBeforeValidatingRangesAndConvertingLitres() {
+        val read = readCompositionText("Peso 0,3kg 78kg\nBody fat 24% 25%\nÁgua corporal 41 L\n0,1 L")
+        assertEquals(setOf(Field.WEIGHT_KG, Field.FAT_PERCENT, Field.WATER_KG), read.ambiguous)
+        assertTrue(read.values.isEmpty())
+        assertFalse(read.waterInLitres)
+    }
+
+    @Test
+    fun ignoresSignedChangesAndOtherUnitsWithoutDiscardingTheResult() {
+        val read = readCompositionText(
+            "Músculo esquelético 32,4kg ↓ 0,3kg\nPeso 78kg\n+0,1kg\nGordura corporal 25%\n18,2kg",
+        )
+        assertTrue(read.ambiguous.isEmpty())
+        assertEquals(
+            mapOf(Field.MUSCLE_KG to 32.4, Field.WEIGHT_KG to 78.0, Field.FAT_PERCENT to 25.0),
+            read.values,
+        )
+    }
+
+    @Test
     fun rejectsMissingOrMalformedValuesAndOutOfBoundsNumbers() {
         val bad = listOf(
             "Peso 7,89 kg", "Gordura corporal 100,01%", "Água corporal 0 L",
