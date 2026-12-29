@@ -1,6 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
+    [switch] $Build,
     [string] $AndroidHome = $env:ANDROID_HOME,
     [string] $KeyStore = (Join-Path $HOME '.android/flamingo-signing/flamingo.p12'),
     [string] $KeyAlias = 'flamingo',
@@ -21,12 +22,20 @@ if (-not [IO.Path]::IsPathRooted($relative) -and $relative -notmatch '^\.\.[\\/]
     throw 'Guarde a chave fora da árvore do repositório.'
 }
 
+$expected = & "$PSScriptRoot/Get-FlamingoVersion.ps1" -Repository $root
+if ($Build) {
+    $wrapper = Join-Path $root $(if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' })
+    & $wrapper --project-dir $root :app:assembleRelease "-PflamingoVersionName=$($expected.Name)" "-PflamingoVersionCode=$($expected.Code)"
+    if ($LASTEXITCODE -ne 0) { throw 'Falha na compilação pública.' }
+}
 $release = Join-Path $root 'app/build/outputs/apk/release'
-$info = Get-Content -LiteralPath "$release/output-metadata.json" -Raw | ConvertFrom-Json
+$metadata = Join-Path $release 'output-metadata.json'
+if (-not (Test-Path -LiteralPath $metadata -PathType Leaf)) { throw 'Execute New-FlamingoRelease.ps1 -Build.' }
+$info = Get-Content -LiteralPath $metadata -Raw | ConvertFrom-Json
 $element = $info.elements[0]
 if ($info.variantName -ne 'release' -or $element.outputFile -ne 'app-release-unsigned.apk' -or
-    $element.versionName -notmatch '^\d+\.\d+\.\d+$') {
-    throw 'Execute :app:assembleRelease antes de assinar.'
+    $element.versionName -cne $expected.Name -or $element.versionCode -ne $expected.Code) {
+    throw 'APK desatualizado. Execute New-FlamingoRelease.ps1 -Build para a versão desta revisão.'
 }
 $unsigned = Join-Path $release $element.outputFile
 $version = @{ ExpectedVersion = $element.versionName; ExpectedCode = $element.versionCode }

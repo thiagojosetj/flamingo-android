@@ -10,17 +10,17 @@ $ErrorActionPreference = 'Stop'
 if (-not $AndroidHome -and $IsWindows) { $AndroidHome = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
 if (-not $AndroidHome) { throw 'Informe -AndroidHome ou a variável ANDROID_HOME.' }
 $adb = Join-Path $AndroidHome $(if ($IsWindows) { 'platform-tools/adb.exe' } else { 'platform-tools/adb' })
-$version = '1.0.0'
+$version = & "$PSScriptRoot/Get-FlamingoVersion.ps1"
 $certificate = 'bdf8d444dfb6d4a8a422010518d2678418c78b52c798d64ab3d2ea32d7bdfe88'
-$filename = "Flamingo-$version.apk"
+$filename = 'Flamingo.apk'
 if (-not $Apk) {
-    $Apk = Join-Path (Split-Path -Parent $PSScriptRoot) "dist/$version/$filename"
+    $Apk = Join-Path (Split-Path -Parent $PSScriptRoot) "dist/$($version.Name)/$filename"
     if (-not (Test-Path -LiteralPath $Apk -PathType Leaf)) {
-        throw "Baixe o APK da release https://github.com/thiagojosetj/flamingo-android/releases/tag/v$version e passe o caminho em -Apk."
+        throw "Baixe https://github.com/thiagojosetj/flamingo-android/releases/download/v$($version.Name)/$filename e passe o caminho em -Apk."
     }
 }
 $path = (Resolve-Path -LiteralPath $Apk).Path
-& "$PSScriptRoot/Test-FlamingoApk.ps1" -Apk $path -Certificate $certificate -ExpectedVersion $version -AndroidHome $AndroidHome
+& "$PSScriptRoot/Test-FlamingoApk.ps1" -Apk $path -Certificate $certificate -ExpectedVersion $version.Name -ExpectedCode $version.Code -AndroidHome $AndroidHome
 $listed = & $adb devices
 if ($LASTEXITCODE -ne 0) { throw 'Não foi possível consultar os aparelhos pelo ADB.' }
 $ready = @($listed | ForEach-Object {
