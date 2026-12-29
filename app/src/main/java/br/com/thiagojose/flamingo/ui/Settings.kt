@@ -32,12 +32,14 @@ import br.com.thiagojose.flamingo.diary.DiaryViewModel
 import br.com.thiagojose.flamingo.diary.FileKind
 import br.com.thiagojose.flamingo.diary.Profile
 import br.com.thiagojose.flamingo.diary.editText
+import br.com.thiagojose.flamingo.updates.UpdateState
 
 @Composable
 internal fun Settings(
     state: DiaryState,
     model: DiaryViewModel,
     open: (Route) -> Unit,
+    updates: UpdateState,
     profile: () -> Unit,
 ) {
     val prefs = state.profile
@@ -75,17 +77,23 @@ internal fun Settings(
         Choices(Appearance.entries.map { it.label }, prefs.appearance.ordinal) {
             model.appearance(Appearance.entries[it])
         }
-        Section("Seus dados")
+        Section("Dados e aplicativo")
         Panel(padding = 0.dp, gap = 0.dp) {
             Item(R.drawable.ic_file_spreadsheet, "Cópias e privacidade", "Exportar, restaurar ou apagar", palette.secondary) {
                 open(Route.DATA)
             }
             Rule(70.dp)
+            Item(
+                R.drawable.ic_download, "Atualizações",
+                updates.available?.let { "Flamingo ${it.version} disponível" }
+                    ?: if (updates.automatic) "Verificar ao abrir" else "Consultar versões no GitHub",
+            ) { open(Route.UPDATES) }
+            Rule(70.dp)
             Item(R.drawable.ic_info, "Sobre o Flamingo", "Versão, métricas e créditos", palette.tertiary) {
                 open(Route.ABOUT)
             }
         }
-        Caption("O Flamingo funciona sem conta e sem conexão com a internet. Os serviços da Samsung são opcionais.")
+        Caption("Seu diário funciona sem internet. A consulta de atualizações no GitHub é opcional.")
     }
 }
 
@@ -164,6 +172,7 @@ internal fun DataScreen(
     state: DiaryState,
     model: DiaryViewModel,
     actions: PlatformActions,
+    clearUpdates: () -> Unit,
     back: () -> Unit,
 ) {
     var exporting by rememberSaveable { mutableStateOf(false) }
@@ -208,10 +217,11 @@ internal fun DataScreen(
     }
     if (erasing) Confirm(
         "Apagar o diário?",
-        "Isso apaga todas as medidas, altura, meta e preferências do Flamingo. Também desliga os lembretes e a sincronização. Os arquivos exportados e o Samsung Health não serão alterados. Esta ação é permanente.",
+        "Isso apaga todas as medidas, altura, meta e preferências do Flamingo. Também desliga os lembretes, a sincronização e a verificação de atualizações. Os arquivos exportados e o Samsung Health não serão alterados. Esta ação é permanente.",
         "Apagar tudo", { erasing = false }, danger = true, enabled = !state.busy,
     ) {
         erasing = false
+        clearUpdates()
         model.eraseAll()
     }
 }
