@@ -6,11 +6,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +24,8 @@ import br.com.thiagojose.flamingo.diary.DiaryViewModel
 import br.com.thiagojose.flamingo.diary.FileKind
 import br.com.thiagojose.flamingo.reminders.Reminder
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 internal class PlatformActions(
     val connect: () -> Unit,
@@ -32,12 +37,17 @@ internal class PlatformActions(
     val test: () -> Unit,
     val choose: (FileKind) -> Unit,
     val export: () -> Unit,
+    val requestDirect: (() -> Unit)? = null,
 )
 
 /** Os launchers ficam no nível raiz para sobreviver à recriação da Activity durante um pedido. */
 @Composable
 internal fun platformActions(model: DiaryViewModel): PlatformActions {
     val context = LocalContext.current
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
+    val requestRead = model.requestSamsungRead
+    var requesting by remember { mutableStateOf(false) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) model.loadFile(uri, FileKind.SAMSUNG)
     }
@@ -96,6 +106,29 @@ internal fun platformActions(model: DiaryViewModel): PlatformActions {
         context.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$id".toUri()))
     }
     return PlatformActions(
+        requestDirect = if (activity == null || requestRead == null || requesting) null else {
+            {
+                if (!requesting) {
+                    requesting = true
+                    scope.launch {
+                        try {
+                            val allowed = requestRead(activity)
+                            model.message(
+                                if (allowed) "Leitura direta autorizada."
+                                else "Sem autorização direta. Você ainda pode usar o diário.",
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            model.message("Não foi possível pedir acesso ao Samsung Health.")
+                        } finally {
+                            requesting = false
+                        }
+                        model.checkAccess()
+                    }
+                }
+            }
+        },
         connect = { guarded { permissions.launch(model.healthPermissions) } },
         healthSettings = { guarded { context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) } },
         installHealth = { guarded { store("com.google.android.apps.healthdata") } },

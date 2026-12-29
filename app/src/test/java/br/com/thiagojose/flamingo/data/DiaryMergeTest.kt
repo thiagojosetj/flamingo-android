@@ -65,9 +65,61 @@ class DiaryMergeTest {
             val updated = plan.writes.single()
             assertEquals(reading, updated.measurement)
             assertEquals(Origin.MANUAL, updated.origins[Field.WEIGHT_KG])
-            val fatSource = if (origin == Origin.SAMSUNG_AUTO) Origin.SAMSUNG else origin
+            val fatSource = when (origin) {
+                Origin.SAMSUNG_AUTO -> Origin.SAMSUNG
+                Origin.SAMSUNG_DIRECT_AUTO -> Origin.SAMSUNG_DIRECT
+                else -> origin
+            }
             assertEquals(fatSource, updated.origins[Field.FAT_PERCENT])
         }
+    }
+
+    @Test
+    fun healthConnectCanComplementButNeverDowngradeDirectFieldsInEitherOrder() {
+        val direct = Measurement(today, weightKg = 80.0, muscleKg = 30.0)
+        val connect = Measurement(today, weightKg = 75.0, waterKg = 42.0)
+        val expected = Entry(
+            direct.copy(waterKg = 42.0),
+            mapOf(
+                Field.WEIGHT_KG to Origin.SAMSUNG_DIRECT,
+                Field.MUSCLE_KG to Origin.SAMSUNG_DIRECT,
+                Field.WATER_KG to Origin.SAMSUNG,
+            ),
+        )
+        for (directSource in listOf(Origin.SAMSUNG_DIRECT, Origin.SAMSUNG_DIRECT_AUTO)) {
+            for (connectSource in listOf(Origin.SAMSUNG, Origin.SAMSUNG_AUTO)) {
+                val first = planImport(empty, listOf(direct), directSource, today).writes.single()
+                val fallback = planImport(mapOf(today to first), listOf(connect), connectSource, today)
+                assertEquals(expected, fallback.writes.single())
+                val legacy = planImport(empty, listOf(connect), connectSource, today).writes.single()
+                val granted = planImport(mapOf(today to legacy), listOf(direct), directSource, today)
+                assertEquals(expected, granted.writes.single())
+                assertTrue(planImport(mapOf(today to expected), listOf(connect), connectSource, today).writes.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun laterDirectReadKeepsEarlierCompositionAndManualOverrides() {
+        val morning = Measurement(today, weightKg = 80.0, muscleKg = 30.0)
+        val first = planImport(empty, listOf(morning), Origin.SAMSUNG_DIRECT_AUTO, today).writes.single()
+        val edited = manualEntry(first, Measurement(today, fatPercent = 19.0), setOf(Field.FAT_PERCENT), today)
+        val later = Measurement(today, weightKg = 75.0, fatPercent = 20.0)
+        val updated = planImport(mapOf(today to edited), listOf(later), Origin.SAMSUNG_DIRECT, today).writes.single()
+        assertEquals(Measurement(today, 75.0, 19.0, 30.0), updated.measurement)
+        assertEquals(Origin.MANUAL, updated.origins[Field.FAT_PERCENT])
+        assertEquals(Origin.SAMSUNG_DIRECT, updated.origins[Field.MUSCLE_KG])
+    }
+
+    @Test
+    fun automaticDirectReadSkipsDeletedDatesUntilAnExplicitRestore() {
+        val deleted = mapOf(today to null)
+        val automatic = planImport(deleted, listOf(reading), Origin.SAMSUNG_DIRECT_AUTO, today)
+        assertEquals(ImportReport(0, 0, 1, 0), automatic.report)
+        assertTrue(automatic.writes.isEmpty())
+        val explicit = planImport(deleted, listOf(reading), Origin.SAMSUNG_DIRECT, today)
+        assertEquals(ImportReport(1, 0, 0, 0), explicit.report)
+        assertEquals(Origin.SAMSUNG_DIRECT, explicit.writes.single().origins[Field.WEIGHT_KG])
     }
 
     @Test

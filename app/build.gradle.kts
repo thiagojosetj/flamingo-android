@@ -3,6 +3,20 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// Apenas um arquivo local licenciado pode ativar a integração privada.
+val samsungAar = providers.gradleProperty("flamingoSamsungAar").orNull?.let { path ->
+    val aar = rootProject.file(path).canonicalFile
+    require(aar.isFile && aar.extension == "aar" && !aar.toPath().startsWith(rootDir.canonicalFile.toPath())) {
+        "flamingoSamsungAar deve apontar para o arquivo .aar da Samsung fora do repositório."
+    }
+    aar
+}
+
+if (samsungAar != null) {
+    apply(plugin = "kotlin-parcelize")
+    layout.buildDirectory.set(layout.projectDirectory.dir("build/private-samsung"))
+}
+
 android {
     namespace = "br.com.thiagojose.flamingo"
     compileSdk {
@@ -13,11 +27,15 @@ android {
 
     defaultConfig {
         applicationId = "br.com.thiagojose.flamingo"
-        minSdk = 28
+        minSdk = if (samsungAar == null) 28 else 29
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    sourceSets.named("main") {
+        kotlin.directories += if (samsungAar == null) "src/public/kotlin" else "src/samsung/kotlin"
     }
 
     buildTypes {
@@ -55,6 +73,10 @@ dependencies {
     implementation(libs.coroutines)
     implementation(libs.androidx.health)
     implementation(libs.tesseract) { isTransitive = false }
+    if (samsungAar != null) {
+        implementation(files(samsungAar))
+        implementation("com.google.code.gson:gson:2.11.0")
+    }
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
