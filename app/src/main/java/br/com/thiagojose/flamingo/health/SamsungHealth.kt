@@ -20,6 +20,8 @@ import kotlin.reflect.KClass
 
 enum class HealthAvailability { AVAILABLE, UPDATE_REQUIRED, UNAVAILABLE }
 
+class HealthResult(val records: List<Measurement>, val fields: Set<Field>)
+
 /** Foreground-only, read-only access. Always check grants at the time of the operation. */
 class SamsungHealth(context: Context) {
     private val app = context.applicationContext
@@ -31,6 +33,9 @@ class SamsungHealth(context: Context) {
     )
     private val permissionByField = types.mapValues { HealthPermission.getReadPermission(it.value) }
     val permissions: Set<String> = permissionByField.values.toSet()
+
+    fun allowedFields(permissions: Set<String>): Set<Field> =
+        permissionByField.filterValues { it in permissions }.keys
 
     fun availability(): HealthAvailability = when (HealthConnectClient.getSdkStatus(app)) {
         HealthConnectClient.SDK_AVAILABLE -> HealthAvailability.AVAILABLE
@@ -44,15 +49,16 @@ class SamsungHealth(context: Context) {
         return client.permissionController.getGrantedPermissions().intersect(permissions)
     }
 
-    suspend fun read(): List<Measurement> {
+    suspend fun read(): HealthResult {
         check(availability() == HealthAvailability.AVAILABLE) { "Health Connect indisponível." }
         val client = HealthConnectClient.getOrCreate(app)
         val granted = client.permissionController.getGrantedPermissions()
-        val allowed = permissionByField.filterValues { it in granted }.keys
+        val allowed = allowedFields(granted)
+        if (allowed.isEmpty()) throw SecurityException("Acesso ao Health Connect revogado.")
         val now = Instant.now()
         val range = TimeRangeFilter.between(now.minus(READ_WINDOW), now)
         val origins = setOf(DataOrigin(SAMSUNG_HEALTH_PACKAGE))
-        return readHealthDays(allowed, now, ZoneId.systemDefault()) { field, token ->
+        val records = readHealthDays(allowed, now, ZoneId.systemDefault()) { field, token ->
             val request = ReadRecordsRequest(
                 recordType = types.getValue(field),
                 timeRangeFilter = range,
@@ -62,6 +68,7 @@ class SamsungHealth(context: Context) {
             val response = client.readRecords(request)
             HealthPage(response.records.mapNotNull { it.toHealthPoint() }, response.pageToken)
         }
+        return HealthResult(records, allowed)
     }
 }
 
