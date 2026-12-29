@@ -1,0 +1,320 @@
+package br.com.thiagojose.flamingo.diary
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.thiagojose.flamingo.core.Field
+import br.com.thiagojose.flamingo.data.DiaryStore
+import br.com.thiagojose.flamingo.data.Origin
+import br.com.thiagojose.flamingo.health.HealthAvailability
+import br.com.thiagojose.flamingo.health.SamsungHealth
+import br.com.thiagojose.flamingo.reminders.Reminder
+import br.com.thiagojose.flamingo.reminders.ReminderKind
+import br.com.thiagojose.flamingo.reminders.ReminderScheduler
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+
+class DiaryViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = DiaryStore(app)
+    private val preferences = ProfilePreferences(app)
+    private val files = DiaryFiles(app.contentResolver)
+    private val scheduler = ReminderScheduler(app)
+    private val health = SamsungHealth(app)
+
+    // Uma única fila de IO impede que uma escrita cancelada ultrapasse a limpeza do diário.
+    private val io = Dispatchers.IO.limitedParallelism(1)
+    private val mutable = MutableStateFlow(DiaryState(profile = preferences.read()))
+    private val notices = Channel<String>(Channel.BUFFERED)
+    private val current get() = mutable.value
+    val state = mutable.asStateFlow()
+    val messages = notices.receiveAsFlow()
+    val healthPermissions get() = health.permissions
+
+    private var foreground = false
+    private var accessJob: Job? = null
+    private var operation: Job? = null
+    private var pending: ImportBatch? = null
+    private var openWeight = false
+
+    private fun change(block: DiaryState.() -> DiaryState) {
+        mutable.value = current.block()
+    }
+
+    fun message(text: String) {
+        notices.trySend(text)
+    }
+
+    fun activate() {
+        foreground = true
+        refreshDate()
+        refreshReminders()
+        scheduler.rescheduleAll()
+        if (!current.ready) {
+            if (!current.busy) run(Task.OPEN) {
+                reload()
+                checkAccess(automatic = true)
+            }
+        } else {
+            checkAccess(automatic = true)
+        }
+    }
+
+    fun deactivate() {
+        foreground = false
+        accessJob?.cancel()
+        if (current.task == Task.READ) operation?.cancel()
+    }
+
+    fun refreshDate() {
+        val date = LocalDate.now()
+        if (current.today != date) {
+            change { copy(today = date) }
+            if (current.ready) scheduler.setWeightLoggedToday(current.hasWeightToday)
+        }
+    }
+
+    private suspend fun reload() {
+        val rows = withContext(io) { store.entries() }
+        change { copy(entries = rows, ready = true, loadFailed = false, today = LocalDate.now()) }
+        scheduler.setWeightLoggedToday(current.hasWeightToday)
+    }
+
+    private fun run(task: Task, block: suspend () -> Unit) {
+        if (current.busy) return
+        change { copy(task = task) }
+        operation = viewModelScope.launch {
+            try {
+                block()
+            } catch (_: TimeoutCancellationException) {
+                failure(task)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Erros de arquivos e provedores podem incluir linhas, caminhos ou identificadores.
+                failure(task)
+            } finally {
+                change { copy(task = null) }
+                if (openWeight && current.ready && current.preview == null) openFromReminder()
+            }
+        }
+    }
+
+    private fun failure(task: Task) {
+        if (task == Task.OPEN) {
+            change { copy(loadFailed = true) }
+            return
+        }
+        val text = when (task) {
+            Task.FILE -> "Arquivo incompatível ou inacessível. Confira o tipo de CSV e as datas."
+            Task.EXPORT -> "Não foi possível salvar o arquivo. Confira o destino e o espaço disponível."
+            Task.READ -> "Não foi possível consultar o Health Connect. Confira as permissões e tente novamente."
+            Task.APPLY -> "A importação falhou. Confira os dados e tente novamente."
+            Task.SAVE -> "Confira a data e os valores da medição e tente salvar novamente."
+            Task.DELETE, Task.ERASE -> "Não foi possível apagar os dados. Tente novamente."
+            Task.OPEN -> return
+        }
+        if (task == Task.READ) change { copy(access = access.copy(error = text)) }
+        message(text)
+    }
+
+    private fun updateProfile(profile: Profile) {
+        preferences.write(profile)
+        change { copy(profile = profile) }
+    }
+
+    fun start(height: Double?) {
+        updateProfile(current.profile.copy(started = true, heightCm = height))
+    }
+
+    fun saveProfile(height: Double?, target: Double?) {
+        updateProfile(current.profile.copy(heightCm = height, targetKg = target))
+        message("Perfil atualizado.")
+    }
+
+    fun appearance(mode: Appearance) = updateProfile(current.profile.copy(appearance = mode))
+
+    fun openFromReminder() {
+        openWeight = true
+        if (current.ready && !current.busy && current.preview == null) {
+            openWeight = false
+            if (!current.profile.started) start(null)
+            if (current.editor == null) edit(LocalDate.now())
+        }
+    }
+
+    fun edit(date: LocalDate) {
+        val row = current.entries.firstOrNull { it.measurement.date == date }
+        change { copy(editor = MeasurementDraft(date, row?.measurement)) }
+    }
+
+    fun enter(field: Field, input: String) {
+        change { copy(editor = editor?.edit(field, input)) }
+    }
+
+    fun closeEditor() {
+        if (!current.busy) change { copy(editor = null) }
+    }
+
+    fun save() {
+        val result = current.editor?.validate() ?: return
+        if (!result.valid) return
+        run(Task.SAVE) {
+            withContext(io) { store.saveManual(result.measurement, result.editedFields) }
+            reload()
+            change { copy(editor = null) }
+            message("Medição salva.")
+        }
+    }
+
+    fun delete(date: LocalDate) = run(Task.DELETE) {
+        withContext(io) { store.delete(date) }
+        reload()
+        change { copy(editor = null) }
+        message("Medição excluída deste aparelho.")
+    }
+
+    fun eraseAll() = run(Task.ERASE) {
+        accessJob?.cancel()
+        openWeight = false
+        pending = null
+        updateProfile(current.profile.copy(automaticRead = false))
+        withContext(io) { store.clear() }
+        preferences.clear()
+        scheduler.clear()
+        mutable.value = DiaryState(ready = true, task = Task.ERASE)
+        refreshReminders()
+        message("Diário e preferências apagados deste aparelho.")
+    }
+
+    fun refreshReminders() {
+        val reminders = scheduler.reminders()
+        val enabled = scheduler.notificationsEnabled()
+        val blocked = if (enabled) {
+            ReminderKind.entries.filterNot(scheduler::canNotify).toSet()
+        } else emptySet()
+        change { copy(reminders = reminders, canNotify = enabled, blockedChannels = blocked) }
+    }
+
+    fun reminder(value: Reminder) {
+        scheduler.save(value)
+        refreshReminders()
+    }
+
+    fun testReminder() {
+        message(if (scheduler.sendTest()) "Lembrete de teste enviado." else "Confira as permissões de notificação.")
+        refreshReminders()
+    }
+
+    fun checkAccess(automatic: Boolean = false) {
+        accessJob?.cancel()
+        accessJob = viewModelScope.launch {
+            val access = try {
+                withTimeout(15_000) {
+                    withContext(Dispatchers.IO) {
+                        val status = health.availability()
+                        val fields = if (status == HealthAvailability.AVAILABLE) {
+                            health.allowedFields(health.grantedPermissions())
+                        } else emptySet()
+                        Access(status, fields)
+                    }
+                }
+            } catch (_: TimeoutCancellationException) {
+                Access(error = "O Health Connect demorou para responder. Tente novamente.")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Access(error = "Não foi possível verificar o Health Connect.")
+            }
+            change { copy(access = access) }
+            if (automatic && current.profile.automaticRead && access.connected &&
+                current.preview == null && current.editor == null && foreground
+            ) readSamsung(automatic = true)
+        }
+    }
+
+    fun automaticRead(enabled: Boolean) {
+        if (enabled && !current.access.connected) return
+        updateProfile(current.profile.copy(automaticRead = enabled))
+        if (enabled) readSamsung(automatic = true)
+    }
+
+    fun readSamsung(automatic: Boolean = false) {
+        if (!foreground) return
+        run(Task.READ) {
+            val readings = withTimeout(30_000) { withContext(io) { health.read() } }
+            if (!foreground) return@run
+            if (automatic) {
+                if (!current.profile.automaticRead || current.editor != null) return@run
+                val report = withContext(io) { store.importRecords(readings, Origin.SAMSUNG_AUTO) }
+                if (report.inserted + report.updated > 0) reload()
+                if (report.rejected > 0) message("Algumas medidas da Samsung eram incompatíveis com o diário.")
+            } else {
+                stage(ImportBatch(readings, Origin.SAMSUNG))
+            }
+            updateProfile(current.profile.copy(lastReadMillis = System.currentTimeMillis()))
+            change { copy(access = access.copy(error = null)) }
+        }
+    }
+
+    fun loadFile(uri: Uri, kind: FileKind) = run(Task.FILE) {
+        stage(withContext(io) { files.load(uri, kind) })
+    }
+
+    fun export(uri: Uri) = run(Task.EXPORT) {
+        val records = current.entries.map { it.measurement }
+        withContext(io) { files.export(uri, records) }
+        message("Cópia CSV salva no destino escolhido.")
+    }
+
+    private suspend fun stage(batch: ImportBatch) {
+        if (batch.records.isEmpty()) {
+            message(
+                if (batch.origin == Origin.SAMSUNG) {
+                    "Sem dados nos últimos 30 dias. Confira se o Samsung Health está compartilhando as medições."
+                } else "Nenhuma medição válida no arquivo.",
+            )
+            return
+        }
+        val report = withContext(io) { store.preview(batch.records, batch.origin) }
+        pending = batch
+        val preview = ImportPreview(
+            batch.origin, report, batch.records.minOf { it.date }, batch.records.maxOf { it.date },
+            batch.skipped, batch.duplicates, batch.invalidFields,
+        )
+        change { copy(preview = preview) }
+    }
+
+    fun dismissPreview() {
+        if (current.busy) return
+        pending = null
+        change { copy(preview = null) }
+    }
+
+    fun confirmImport() {
+        val batch = pending ?: return
+        run(Task.APPLY) {
+            val report = withContext(io) { store.importRecords(batch.records, batch.origin) }
+            pending = null
+            change { copy(preview = null) }
+            reload()
+            val count = report.inserted + report.updated
+            message(if (count == 1) "1 registro importado." else "$count registros importados.")
+        }
+    }
+
+    override fun onCleared() {
+        store.close()
+        notices.close()
+    }
+}
