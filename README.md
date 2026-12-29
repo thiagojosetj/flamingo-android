@@ -43,7 +43,7 @@ O caminho das medidas é **Galaxy Watch → Samsung Health → Health Connect �
 | Água corporal e massa magra | Health Connect quando disponíveis, captura de tela, texto, CSV ou digitação |
 | Músculo esquelético | Captura de tela, texto, CSV ou digitação |
 
-Em **Ajustes → Samsung Health**, ative **Sincronizar ao abrir** para importar as medidas compartilhadas. Se faltar um dado, [Ler medidas de hoje](docs/LEITURA.md) reconhece uma captura no próprio celular. Confira a prévia antes de salvar. O [adaptador de leitura direta](docs/SAMSUNG-DIRETO.md) exige o SDK licenciado e a aprovação da Samsung para distribuição. O APK público usa o Health Connect.
+Em **Ajustes → Samsung Health**, ative **Sincronizar ao abrir** para importar as medidas compartilhadas. Se faltar um dado, faça uma captura da composição de hoje e toque em [**Compartilhar → Flamingo**](docs/LEITURA.md). Confira a prévia antes de salvar. O [adaptador de leitura direta](docs/SAMSUNG-DIRETO.md) exige o SDK licenciado e a aprovação da Samsung para distribuição. O APK público usa o Health Connect.
 
 Massa magra e músculo esquelético são campos distintos. As proporções de músculo, água e massa magra usam o peso da mesma data. Veja [como conectar o relógio](docs/SAMSUNG.md) e [como os cálculos funcionam](docs/METRICAS.md). Os indicadores são informativos e não substituem avaliação profissional.
 
@@ -84,6 +84,6 @@ Use JDK 21, Android SDK Platform 37.1 e Build Tools 36.0.0. Defina `ANDROID_HOME
 
 O segundo comando precisa de um emulador de teste. Na `main`, o GitHub Actions verifica o pacote compilado com R8, assina o APK em um ambiente separado e publica a versão estável. Consulte o [procedimento de release](docs/RELEASE.md).
 
-A série 1.1 passou em **196 testes JVM e 70 testes instrumentados**. Os testes Android usam medições fictícias e foram executados no Android 15 e no Android 17. Veja o [relatório de validação](docs/VALIDACAO.md), o [workflow de CI](.github/workflows/android.yml) e o [roteiro de aceite no S24+ com relógio](https://github.com/thiagojosetj/flamingo-android/issues/16).
+O projeto tem **300 testes**, com 214 testes JVM e 86 instrumentados. Os testes Android usam medições fictícias no Android 15 e no Android 17. Veja o [relatório de validação](docs/VALIDACAO.md), o [workflow de CI](.github/workflows/android.yml) e o [roteiro de aceite no S24+ com relógio](https://github.com/thiagojosetj/flamingo-android/issues/16).
 
 [Issues](https://github.com/thiagojosetj/flamingo-android/issues) · [Pull requests](https://github.com/thiagojosetj/flamingo-android/pulls?q=is%3Apr+is%3Amerged) · [Contribuir](CONTRIBUTING.md) · [Créditos e licenças](docs/CREDITOS.md)

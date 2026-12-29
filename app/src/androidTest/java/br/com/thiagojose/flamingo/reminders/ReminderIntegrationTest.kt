@@ -87,13 +87,29 @@ class ReminderIntegrationTest {
     }
 
     @Test
-    fun installedAppHasASingleTopDestinationAndALoadableNotificationIcon() {
+    fun installedAppReusesTheDiaryTaskAndHasALoadableNotificationIcon() {
         val destination = ComponentName(context, MainActivity::class.java)
         val activity = context.packageManager.getActivityInfo(destination, 0)
         assertTrue(activity.enabled)
-        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, activity.launchMode)
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TASK, activity.launchMode)
         val icon = requireNotNull(context.getDrawable(R.drawable.ic_notification))
         assertTrue(icon.intrinsicWidth > 0 && icon.intrinsicHeight > 0)
+    }
+
+    @Test
+    fun onlyWeighInOpensTheEditorAndRemindersNeverCarryAnImage() {
+        val notifications = ReminderNotifications(context)
+        val reuse = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        for (kind in ReminderKind.entries) {
+            val request = notifications.destination(kind)
+            assertEquals(ComponentName(context, MainActivity::class.java), request.component)
+            val action = if (kind == ReminderKind.WEIGHT) ReminderScheduler.ACTION_WEIGH_IN else Intent.ACTION_MAIN
+            assertEquals(action, request.action)
+            assertEquals(reuse, request.flags)
+            assertNull(request.data)
+            assertNull(request.clipData)
+            assertNull(request.extras)
+        }
     }
 
     @Test

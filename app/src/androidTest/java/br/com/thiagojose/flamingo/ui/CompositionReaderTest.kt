@@ -2,6 +2,8 @@ package br.com.thiagojose.flamingo.ui
 
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,6 +19,7 @@ import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.core.Measurement
 import br.com.thiagojose.flamingo.diary.MeasurementDraft
 import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,6 +33,66 @@ class CompositionReaderTest {
 
     private val date = LocalDate.of(2026, 3, 26)
     private val applied = mutableListOf<Map<Field, String>>()
+
+    @Test
+    fun recreatingTheReaderRetainsCorrectionsOnlyUntilDismissal() {
+        val generation = mutableStateOf(0)
+        compose.setContent {
+            FlamingoTheme(dark = false) {
+                key(generation.value) {
+                    CompositionReader(MeasurementDraft(date), { applied += it }, { generation.value++ })
+                }
+            }
+        }
+        val text = compose.onNodeWithTag("composition_text")
+        val water = compose.onNodeWithTag("review_WATER_KG")
+        text.performScrollTo().performTextReplacement("Água corporal 43 kg")
+        water.performScrollTo().performTextReplacement("43,8")
+        compose.runOnIdle { generation.value++ }
+        compose.onNodeWithTag("review_WATER_KG").performScrollTo().assert(hasText("43,8"))
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.onNodeWithTag("review_WATER_KG").assertDoesNotExist()
+        compose.onNodeWithTag("composition_apply").assertIsNotEnabled()
+        compose.runOnIdle { assertTrue(applied.isEmpty()) }
+    }
+
+    @Test
+    fun oneReadSurvivesRecreationAndCancelsWhenTheDialogCloses() {
+        val pending = CompletableDeferred<String>()
+        val stop = CompletableDeferred<Unit>()
+        var attempts = 0
+        lateinit var session: ReaderSession
+        val generation = mutableStateOf(0)
+        compose.setContent {
+            FlamingoTheme(dark = false) {
+                key(generation.value) {
+                    CompositionReader(
+                        MeasurementDraft(date), { applied += it }, { generation.value++ },
+                        sourcePicker = { session = it },
+                    )
+                }
+            }
+        }
+        fun read() = session.read {
+            attempts++
+            try {
+                pending.await()
+            } finally {
+                stop.complete(Unit)
+            }
+        }
+        compose.runOnIdle { read(); generation.value++ }
+        compose.onNodeWithTag("composition_text").assertIsNotEnabled()
+        compose.runOnIdle { read() }
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitUntil(5_000) { stop.isCompleted }
+        compose.onNodeWithTag("composition_text").assertIsEnabled()
+        compose.runOnIdle {
+            assertEquals(1, attempts)
+            assertTrue(applied.isEmpty())
+            assertTrue(session.text.isEmpty())
+        }
+    }
 
     @Test
     fun reviewsDateAndNewValuesWithoutOverwritingWeight() {
@@ -65,8 +128,8 @@ class CompositionReaderTest {
                     onApply = { applied += it },
                     onDismiss = { dismissed++ },
                     initialText = "Músculo esquelético 30 kg",
-                    sourcePicker = { onText ->
-                        TextButton(onClick = { onText(CaptureRead.Result("Músculo esquelético 32 kg")) }) { Text("Outra leitura") }
+                    sourcePicker = { session ->
+                        TextButton(onClick = { session.report(CaptureRead.Result("Músculo esquelético 32 kg")) }) { Text("Outra leitura") }
                     },
                 )
             }
@@ -92,7 +155,7 @@ class CompositionReaderTest {
                     onApply = { applied += it },
                     onDismiss = {},
                     initialText = "Peso 71 kg",
-                    sourcePicker = { callback -> signal = callback },
+                    sourcePicker = { session -> signal = session::report },
                 )
             }
         }

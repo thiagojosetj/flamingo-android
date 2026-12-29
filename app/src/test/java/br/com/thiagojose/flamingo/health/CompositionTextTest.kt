@@ -1,12 +1,69 @@
 package br.com.thiagojose.flamingo.health
 
 import br.com.thiagojose.flamingo.core.Field
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CompositionTextTest {
+    @Test
+    fun readsAllPortugueseMonthsWithTheirCommonAbbreviations() {
+        val names = listOf(
+            "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+            "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+        )
+        val abbreviations = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+        names.forEachIndexed { index, name ->
+            val day = LocalDate.of(2026, index + 1, 9)
+            for (month in listOf(name, abbreviations[index], abbreviations[index] + ".")) {
+                val read = readCompositionText("9 de $month de 2026\nPeso 82 kg")
+                assertTrue(month, read.matchesDay(day))
+                assertFalse(month, read.matchesDay(day.plusMonths(1)))
+                assertFalse(month, read.matchesDay(day.plusYears(1)))
+            }
+        }
+    }
+
+    @Test
+    fun yearlessMonthHeadingsCompareOnlyMonthAndDay() {
+        val day = LocalDate.of(2026, 11, 9)
+        for (heading in listOf("9 de novembro", "09 nov.", "9 nov", "Data: 9 de nov.", "9 de nov., às 07:35")) {
+            val read = readCompositionText("Composição corporal\n$heading\nÁgua corporal 42 kg")
+            assertTrue(heading, read.matchesDay(day))
+            assertTrue(heading, read.matchesDay(day.minusYears(1)))
+            assertFalse(heading, read.matchesDay(day.minusDays(1)))
+            assertFalse(heading, read.matchesDay(day.minusMonths(1)))
+        }
+    }
+
+    @Test
+    fun shortPortugueseHeadingsAcceptWeekdayLabelsWithoutBroadeningNumericDates() {
+        val day = LocalDate.of(2026, 11, 9)
+        for (weekday in listOf("segunda-feira", "terça", "quarta-feira", "quinta", "sexta-feira", "sábado", "domingo")) {
+            val read = readCompositionText("$weekday, 10 de nov.\nPeso 81 kg")
+            assertFalse(weekday, read.matchesDay(day))
+        }
+        for (text in listOf(
+            "14:03\n1/2", "14:03\n03/04", "seg., 3/4", "segunda-feira\n03/04",
+            "IMC 14:03\n10 nov.", "25:99\n10 nov.", "Amostras de segunda-feira, 10 nov.",
+        )) {
+            assertTrue(text, readCompositionText("$text\nPeso 81 kg").matchesDay(day))
+        }
+    }
+
+    @Test
+    fun proseRatiosScoresAndPartialMonthNamesDoNotBecomeDates() {
+        val day = LocalDate.of(2026, 3, 26)
+        for (text in listOf(
+            "9 novidades", "9 novatos 2026", "9 nov na lista", "Mês de novembro de 2026", "IMC 21,9 nov 2026",
+            "IMC\n9 nov.", "Amostras 9 nov.", "Nota 2/9 nov 2026", "Peso 81 kg\nComparação com 9 nov 2026",
+        )) {
+            assertTrue(text, readCompositionText("$text\nPeso 81 kg").matchesDay(day))
+        }
+    }
+
     @Test
     fun readsOnlyExplicitMeasuresFromAPortugueseScreen() {
         val result = readCompositionText(

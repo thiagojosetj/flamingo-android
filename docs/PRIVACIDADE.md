@@ -34,7 +34,7 @@ Desligar a opção cancela o agendamento. Uma instalação que o Android já rec
 
 ## Arquivos e lembretes
 
-O seletor do Android libera a captura ou o CSV que você escolher. O leitor de imagens processa os pixels no próprio celular e não guarda a captura. O app só lê o texto copiado quando você toca em **Colar**. A foto original e o histórico da área de transferência são controlados pelo aparelho. **O CSV exportado contém datas e medidas em texto simples.** Prefira uma pasta privada. Se escolher a nuvem, o serviço poderá receber o arquivo.
+O seletor do Android libera a captura ou o CSV que você escolher. Em **Compartilhar → Flamingo**, o Android concede ao app acesso temporário à imagem enviada. O Flamingo não pede acesso à galeria inteira nem conserva a permissão de leitura do arquivo. O leitor de imagens processa os pixels no próprio celular e não guarda a captura. O app só lê o texto copiado quando você toca em **Colar**. A foto original e o histórico da área de transferência são controlados pelo aparelho. **O CSV exportado contém datas e medidas em texto simples.** Prefira uma pasta privada. Se escolher a nuvem, o serviço poderá receber o arquivo.
 
 Os avisos locais de pesagem e refeições começam desligados e não mostram medidas. Controle-os em **Ajustes → Lembretes**.
 

@@ -70,15 +70,16 @@ internal class ReminderNotifications(private val context: Context) {
         manager.cancel(TEST_TAG, kind.requestCode)
     }
 
+    internal fun destination(kind: ReminderKind) = Intent(context, MainActivity::class.java).apply {
+        action = if (kind == ReminderKind.WEIGHT) ReminderScheduler.ACTION_WEIGH_IN else Intent.ACTION_MAIN
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    }
+
     private fun openApp(kind: ReminderKind): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = if (kind == ReminderKind.WEIGHT) ReminderScheduler.ACTION_WEIGH_IN else Intent.ACTION_MAIN
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
         return PendingIntent.getActivity(
             context,
             kind.requestCode,
-            intent,
+            destination(kind),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }

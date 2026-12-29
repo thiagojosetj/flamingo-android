@@ -4,6 +4,24 @@ Todos os pesos e registros usados nos ensaios são fictícios. A [última releas
 
 ## Série 1.1
 
+O conjunto com compartilhamento reúne **300 testes distintos**. Há 35 testes JVM no núcleo, 179 no aplicativo e 86 testes instrumentados. A matriz inclui a entrada de uma única imagem, permissões temporárias, prazos do provedor, cancelamento, rotação, integridade do diário e os retornos do instalador. As verificações de publicação em PowerShell são adicionais.
+
+### Compartilhar uma captura
+
+O ensaio de [compartilhamento](https://github.com/thiagojosetj/flamingo-android/issues/31) usou a opção **Compartilhar** do app Arquivos do Android 17. O Flamingo recebeu a imagem no menu do sistema com acesso temporário, sem permissão de leitura da galeria. Com o diário fechado, uma captura fictícia abriu a conferência dos quatro indicadores. Uma segunda tentativa, com uma edição em andamento, preservou o rascunho e pediu novo envio depois da edição.
+
+A leitura de outra captura pelo seletor de fotos sugeriu 42,3 kg de água. Corrigimos o valor para 42,7 kg antes de girar a tela para paisagem e voltar ao modo retrato. A prévia manteve a correção. **Preencher** transferiu 42,7 kg ao rascunho. Uma nova leitura abriu vazia. A notificação de teste de pesagem também trouxe de volta o rascunho já aberto, sem criar outro editor.
+
+### Atualização em segundo plano
+
+Na troca da versão 1.1.0 para a [1.1.1](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.1.1), antecipamos o disparo da tarefa periódica no JobScheduler do emulador. A primeira instalação parou na verificação do Android. Mantivemos as proteções do aparelho. Na execução seguinte, com a tela apagada, o próprio Flamingo concluiu a atualização. O sistema registrou `br.com.thiagojose.flamingo` como instalador. O arquivo instalado era idêntico ao APK público da [execução da main](https://github.com/thiagojosetj/flamingo-android/actions/runs/52571889612).
+
+As 51 pesagens fictícias, os quatro alarmes e a autorização de atualização foram preservados. O [relato do teste](https://github.com/thiagojosetj/flamingo-android/issues/28#issuecomment-8193705238) documenta as duas tentativas. O sistema pode exigir uma confirmação na One UI.
+
+Na passagem de 1.1.1 para a [versão 1.1.2](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.1.2), antecipamos a tarefa da mesma forma. O Google Play Protect pediu para analisar a nova versão do app. Após a análise e a confirmação de instalação, o Android registrou a versão 1.1.2, com o SHA-256 do APK público e a mesma data da primeira instalação. O histórico e os horários permaneceram intactos.
+
+### Conjunto inicial da versão 1.1.0
+
 A versão integrada passou nos PRs de [leitura direta opcional](https://github.com/thiagojosetj/flamingo-android/pull/26), [reconhecimento de capturas](https://github.com/thiagojosetj/flamingo-android/pull/27), [atualização no aparelho](https://github.com/thiagojosetj/flamingo-android/pull/29) e [publicação](https://github.com/thiagojosetj/flamingo-android/pull/23). O [relatório do PR de distribuição](https://github.com/thiagojosetj/flamingo-android/actions/runs/52567406820) permite conferir o conjunto de testes anterior ao merge.
 
 | Verificação | Resultado registrado |
@@ -15,15 +33,15 @@ A versão integrada passou nos PRs de [leitura direta opcional](https://github.c
 | Publicação | Histórico de primeiro pai, nova série, código crescente, recusa de revisão ultrapassada, repetição da mesma release e validação de integridade |
 | Instalador | APK explícito sem Git, recusa de downgrade, assinatura incorreta, versão incompatível, mudanças de permissões, cancelamento antes da instalação e limpeza da sessão |
 
-São **266 testes distintos** de Kotlin e Android. Os testes instrumentados foram executados nas duas versões do sistema. Os testes dos scripts de distribuição são adicionais.
+A versão 1.1.0 tinha **266 testes distintos** de Kotlin e Android. Os testes instrumentados foram executados nas duas versões do sistema. Os testes dos scripts de distribuição são adicionais.
 
-### Leitura e privacidade
+#### Leitura e privacidade na 1.1.0
 
 O ensaio usou imagens em português nos temas claro e escuro. A prévia mantém o peso já inserido. Uma imagem corrompida bloqueia o preenchimento e permite retomar a última leitura. Nos testes de interface, o botão **Preencher** ficou desativado diante de dois pesos diferentes, de uma data numérica divergente no formato dia/mês/ano ou da frase “Variação de peso +0,1 kg”. Os testes de texto também cobrem setas e cabeçalhos de variação. Uma data por extenso ou um sinal perdido na leitura podem passar despercebidos. Confira a data, os números e as unidades antes de salvar.
 
 O aplicativo público continua usando a origem Samsung Health no Health Connect. A [integração direta](SAMSUNG-DIRETO.md) foi avaliada com dados sintéticos, testes de seleção da fonte e revisão da API documentada. O AAR licenciado não foi compilado nesse ensaio. O Galaxy Watch físico, a publicação de medidas reais, as permissões da One UI e o comportamento do aparelho em repouso seguem no [roteiro de aceite](https://github.com/thiagojosetj/flamingo-android/issues/16).
 
-### Atualização do APK assinado
+#### Atualização do APK assinado de 1.0.0 para 1.1.0
 
 A [execução da main](https://github.com/thiagojosetj/flamingo-android/actions/runs/52568494777) testou, compilou, assinou e publicou a [versão 1.1.0](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.1.0). A tag aponta para `a5d6701`. O QR público levou ao APK de 33.156.448 bytes. O SHA-256 do arquivo baixado conferiu com o publicado no GitHub e com o de `SHA256SUMS.txt`. A assinatura usou o mesmo certificado da série 1.0.
 

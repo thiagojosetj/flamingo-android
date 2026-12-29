@@ -72,6 +72,9 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     private var pending: ImportBatch? = null
     private var pendingDocument: (() -> Unit)? = null
     private var openWeight = false
+    // The system grants access only to this activity. Never store the URI in saved state or the diary.
+    internal var sharedImage: Uri? = null
+        private set
 
     private fun change(block: DiaryState.() -> DiaryState) {
         mutable.value = current.block()
@@ -136,7 +139,11 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 if (current.ready && current.preview == null) {
                     val document = pendingDocument
                     pendingDocument = null
-                    if (document != null) document() else if (openWeight) openFromReminder()
+                    when {
+                        document != null -> document()
+                        openWeight -> openFromReminder()
+                        task == Task.OPEN -> openSharedImage()
+                    }
                 }
             }
         }
@@ -145,6 +152,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     private fun failure(task: Task) {
         if (task == Task.OPEN) {
             pendingDocument = null
+            forgetImage()
             change { copy(loadFailed = true) }
             return
         }
@@ -173,6 +181,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun start(height: Double?) {
         updateProfile(current.profile.copy(started = true, heightCm = height))
+        openSharedImage()
     }
 
     fun saveProfile(height: Double?, target: Double?) {
@@ -181,6 +190,23 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun appearance(mode: Appearance) = updateProfile(current.profile.copy(appearance = mode))
+
+    internal fun receiveImage(uri: Uri) {
+        if (pendingDocument != null || sharedImage != null || openWeight || current.captureAction() == CaptureAction.REJECT) {
+            message("Termine a operação aberta e compartilhe a captura novamente.")
+            return
+        }
+        sharedImage = uri
+        openSharedImage()
+    }
+
+    private fun openSharedImage() {
+        if (sharedImage != null && current.captureAction() == CaptureAction.OPEN) edit(LocalDate.now())
+    }
+
+    internal fun forgetImage() {
+        sharedImage = null
+    }
 
     fun openFromReminder() {
         openWeight = true
@@ -206,7 +232,10 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun closeEditor() {
-        if (!current.busy) change { copy(editor = null) }
+        if (!current.busy) {
+            forgetImage()
+            change { copy(editor = null) }
+        }
     }
 
     fun save() {
@@ -230,6 +259,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     fun eraseAll() = run(Task.ERASE) {
         accessJob?.cancel()
         openWeight = false
+        forgetImage()
         pending = null
         pendingDocument = null
         updateProfile(current.profile.copy(automaticRead = false))
@@ -278,7 +308,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
             }
             change { copy(access = access) }
             if (automatic && current.profile.automaticRead && access.connected &&
-                current.preview == null && current.editor == null && foreground
+                current.preview == null && current.editor == null && sharedImage == null && foreground
             ) readSamsung(automatic = true)
         }
     }
@@ -318,6 +348,8 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     // O Android pode recriar o processo durante o seletor e entregar a resposta antes de onResume.
     // Mantenha o pedido apenas em memória até o banco estar aberto e a fila de IO estar livre.
     private fun document(task: Task, block: suspend () -> Unit) {
+        // A file chosen through a pending system picker takes precedence over a queued share.
+        if (current.editor == null) forgetImage()
         when {
             current.task == Task.ERASE || current.preview != null || pendingDocument != null -> failure(task)
             !current.ready || current.busy -> pendingDocument = { run(task, block) }

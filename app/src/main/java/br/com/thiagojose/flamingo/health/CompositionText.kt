@@ -46,11 +46,26 @@ private val history = Regex("""^(historico|tendencias?|variacao|variacoes|anteri
 private val comparison = Regex("""^(metas?|objetivos?|diferencas?|comparacao|comparacoes|goals?|targets?|differences?|comparisons?)\b""")
 private val quantity = Regex("""[0-9] *(?:kg|%|l)""")
 private val fullDate = Regex("""(?<![0-9])(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]{1,2}/[0-9]{4})(?![0-9])""")
+// Rows are already lowercased and accent-free, including "março".
+private val portugueseMonths = buildMap {
+    listOf(
+        "janeiro", "fevereiro", "marco", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+    ).forEachIndexed { index, name ->
+        put(name, index + 1)
+        put(name.take(3), index + 1)
+    }
+}
+private const val NAMED_DAY = """([0-9]{1,2}) (?:de )?([a-z]{3,9})\.?"""
+private const val WEEKDAY = """(?:(?:segunda|terca|quarta|quinta|sexta)(?:[- ]feira)?|sabado|domingo|(?:seg|ter|qua|qui|sex|sab|dom)\.?),?"""
+private const val CLOCK = """(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?(?: [ap]m)?"""
+private val namedDate = Regex("""(?<![0-9a-z.,/])$NAMED_DAY,? (?:de )?([0-9]{4})(?![0-9a-z])""")
 private val shortDate = Regex(
-    """(?:(?:data|date) *:? *)?([0-9]{1,2}/[0-9]{1,2})""" +
-        """(?:,? (?:(?:as|at) )?(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?(?: [ap]m)?)?""",
+    """(?:(?:data|date) *:? *)?(?:([0-9]{1,2}/[0-9]{1,2})|(?:$WEEKDAY )?($NAMED_DAY))""" +
+        """(?:,? (?:(?:as|at) )?$CLOCK)?""",
 )
 private val dateContext = Regex("""composicao corporal|body composition|hoje|ontem|today|yesterday|.*(?:kg|%| l)\)?""")
+private val namedDateContext = Regex("""$CLOCK|$WEEKDAY""")
 private val nextLabel = Regex("""[;|•]|(?<=kg|%| l) (?=(?:${labels.keys.joinToString("|")})\b)""")
 private const val NUMBER = """[0-9]{1,4}(?:[.,][0-9]{1,2})?"""
 private val unsignedValue = Regex("""$NUMBER *(kg|%|l)?""")
@@ -69,14 +84,18 @@ private fun nextUnsignedUnit(rows: List<String>, index: Int): String? {
 
 /** A short date needs its own heading. Avoid reading fragments of ratios, scores and BMI as dates. */
 private fun shortHeading(line: String, previous: String?): String? {
-    val raw = shortDate.matchEntire(line)?.groupValues?.get(1) ?: return null
+    val (numeric, named, number, name) = shortDate.matchEntire(line)?.destructured ?: return null
+    val raw = if (named.isEmpty()) numeric else "$number/${portugueseMonths[name] ?: return null}"
     val (first, second) = raw.split('/').map(String::toInt)
     val day = if (second > 12) second else first
     val month = if (second > 12) first else second
     if (month !in 1..12 || day !in 1..Month.of(month).maxLength()) return null
-    if (line == raw) {
-        if (raw.length < 5 && day <= 12) return null // "1/2" needs an explicit date label or time.
-        if (previous != null && !dateContext.matches(previous)) return null
+    if (line == numeric || line == named) {
+        if (named.isEmpty() && raw.length < 5 && day <= 12) return null // "1/2" needs a date label or time.
+        if (previous != null && !dateContext.matches(previous)) {
+            // A clock or weekday above the heading is only enough when the month is spelled out.
+            if (named.isEmpty() || !namedDateContext.matches(previous)) return null
+        }
     }
     return raw
 }
@@ -128,6 +147,11 @@ internal fun readCompositionText(text: String): CompositionRead {
     val dates = buildSet {
         rows.forEachIndexed { position, line ->
             fullDate.findAll(line).forEach { add(it.value) }
+            for (match in namedDate.findAll(line)) {
+                val (day, name, year) = match.destructured
+                val month = portugueseMonths[name] ?: continue
+                add("$day/$month/$year")
+            }
             shortHeading(line, rows.getOrNull(position - 1))?.let(::add)
         }
     }

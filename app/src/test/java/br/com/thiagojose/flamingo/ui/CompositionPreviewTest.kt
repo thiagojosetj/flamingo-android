@@ -123,6 +123,53 @@ class CompositionPreviewTest {
     }
 
     @Test
+    fun verifiesPortugueseDatesAgainstTheFormWithoutChoosingADay() {
+        val selected = LocalDate.of(2026, 11, 9)
+        val expected = mapOf(Field.WEIGHT_KG to "81")
+        for (header in listOf(
+            "9 de novembro de 2026", "9 de nov. de 2026", "9 nov 2026",
+            "segunda-feira, 09 de NOV. de 2026, às 07:55", "Data: 9\u202fnov.\u00a02026",
+        )) {
+            val read = readCompositionText("$header\nPeso 81 kg")
+            assertEquals(header, expected, CompositionPreview(MeasurementDraft(selected), read).accepted)
+            for (other in listOf(selected.minusDays(1), selected.minusMonths(1), selected.minusYears(1))) {
+                val draft = MeasurementDraft(other)
+                val preview = CompositionPreview(draft, read, mapOf(Field.WEIGHT_KG to "82"))
+                assertTrue(header, preview.accepted.isEmpty())
+                assertEquals(other, draft.date)
+            }
+        }
+    }
+
+    @Test
+    fun checksYearlessHeadingsNearTheStatusBarClockOrWeekdayWithoutChoosingADay() {
+        val selected = LocalDate.of(2026, 11, 9)
+        val other = selected.plusDays(1)
+        for (header in listOf(
+            "14:03\n9 de nov.", "7:05\n9 de novembro", "segunda-feira, 9 de novembro",
+            "Seg., 9 de nov., às 07:20", "Segunda-feira\n9 nov.", "14:03\nSegunda-feira,\n9 de novembro\n07:30",
+        )) {
+            val read = readCompositionText("$header\nPeso 81 kg\nHistórico\nterça-feira, 10 de novembro")
+            val draft = MeasurementDraft(other)
+            assertTrue(header, CompositionPreview(draft, read, mapOf(Field.WEIGHT_KG to "82")).accepted.isEmpty())
+            assertEquals(header, other, draft.date)
+            val preview = CompositionPreview(MeasurementDraft(selected), read)
+            assertEquals(header, mapOf(Field.WEIGHT_KG to "81"), preview.accepted)
+        }
+    }
+
+    @Test
+    fun rejectsConflictingNamedAndNumericDatesAndStopsAtHistory() {
+        val draft = MeasurementDraft(date)
+        for (other in listOf("25 de março de 2026", "26 MAR. 2025", "26 de abril de 2026", "25 mar.")) {
+            val text = "26/03/2026\nPeso 81 kg\n$other\nÁgua corporal 40 L"
+            assertTrue(other, CompositionPreview(draft, readCompositionText(text)).accepted.isEmpty())
+        }
+        val same = readCompositionText("26 de março de 2026\nPeso 81 kg\nHistórico\n25 mar 2026\nPeso 78 kg")
+        assertEquals(mapOf(Field.WEIGHT_KG to "81"), CompositionPreview(draft, same).accepted)
+    }
+
+    @Test
     fun arbitraryRatiosScoresAndBodyMassIndexAreNotDayHeadings() {
         val draft = MeasurementDraft(date)
         for (part in listOf("1/2", "3/4", "IMC 23/05", "IMC\n23/05", "BMI 21,4 kg/m²", "Amostras 06/10", "5/10 kg", "75/80")) {

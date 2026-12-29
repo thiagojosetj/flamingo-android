@@ -184,7 +184,7 @@ internal fun HealthScreen(
             Rule(70.dp)
             Item(
                 R.drawable.ic_upload, "Ler medidas de hoje",
-                "Use uma captura ou cole o texto da composição corporal. Confira os valores antes de salvar.",
+                "Escolha uma captura ou cole o texto da composição corporal. Confira os valores antes de salvar.",
                 tint = palette.tertiary, enabled = !state.busy, onClick = onReadToday,
             )
             if (!unavailable) {
@@ -198,10 +198,10 @@ internal fun HealthScreen(
         if (access.directGranted) {
             Caption("Revogar o acesso mantém as cópias importadas. Apague os registros no diário se desejar removê-los.")
         } else if (unavailable) {
-            Caption("No Samsung Health, vá a Configurações › Baixar dados pessoais e selecione o CSV de peso no Flamingo.")
+            Caption("Na captura das medidas de hoje, toque em Compartilhar e escolha Flamingo.")
         } else {
             Caption(
-                "O Health Connect não fornece músculo esquelético. Use “Ler medidas de hoje” para completar o registro. " +
+                "O Health Connect não fornece músculo esquelético. Na captura de hoje, toque em Compartilhar e escolha Flamingo. " +
                     "Água e massa magra dependem do que o Samsung Health compartilha.",
             )
         }
