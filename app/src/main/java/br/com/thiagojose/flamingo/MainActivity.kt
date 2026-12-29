@@ -1,8 +1,10 @@
 package br.com.thiagojose.flamingo
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,6 +19,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import br.com.thiagojose.flamingo.diary.Appearance
 import br.com.thiagojose.flamingo.diary.DiaryViewModel
+import br.com.thiagojose.flamingo.health.SharedCapture
+import br.com.thiagojose.flamingo.health.sharedCapture
 import br.com.thiagojose.flamingo.reminders.ReminderScheduler
 import br.com.thiagojose.flamingo.ui.FlamingoApp
 import br.com.thiagojose.flamingo.ui.FlamingoTheme
@@ -75,6 +79,25 @@ class MainActivity : ComponentActivity() {
         if (intent.action == ReminderScheduler.ACTION_WEIGH_IN) {
             intent.action = null
             model.openFromReminder()
+            return
         }
+        val image = sharedCapture(intent) ?: return
+        // Keep a shared URI out of subsequent navigation and do not replay a share from Recents.
+        setIntent(Intent(this, MainActivity::class.java))
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (image is SharedCapture.Image && hasReadGrant(image)) {
+            model.receiveImage(image.uri)
+        } else {
+            model.message("Compartilhe uma única captura de tela ou escolha a imagem em Ler medidas.")
+        }
+    }
+
+    // A flag in an incoming intent is not proof the caller actually granted access.
+    private fun hasReadGrant(image: SharedCapture.Image): Boolean = try {
+        checkUriPermission(
+            image.uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        ) == PackageManager.PERMISSION_GRANTED
+    } catch (_: RuntimeException) {
+        false
     }
 }
