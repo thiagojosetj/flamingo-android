@@ -2,12 +2,23 @@ package br.com.thiagojose.flamingo.health
 
 import br.com.thiagojose.flamingo.core.Field
 import java.text.Normalizer
+import java.time.LocalDate
 
 internal class CompositionRead(
     val values: Map<Field, Double> = emptyMap(),
     val ambiguous: Set<Field> = emptySet(),
     val waterInLitres: Boolean = false,
-)
+    private val numericDates: Set<String> = emptySet(),
+) {
+    /** Never change the day. Slash dates default to Brazil unless clearly month/day/year. */
+    fun matchesDay(day: LocalDate): Boolean = numericDates.all { raw ->
+        if ('-' in raw) return@all raw == day.toString()
+        val (first, second, year) = raw.split('/').map(String::toInt)
+        val monthFirst = second > 12
+        day.year == year && day.monthValue == (if (monthFirst) first else second) &&
+            day.dayOfMonth == (if (monthFirst) second else first)
+    }
+}
 
 internal const val MAX_COMPOSITION_TEXT = 8_192
 
@@ -30,11 +41,12 @@ private val labels = mapOf(
 private val accents = Regex("""\p{M}+""")
 private val whitespace = Regex("""[\s\p{Z}]+""")
 private val history = Regex("""^(historico|tendencias|variacao|anterior|history|trends|changes?|previous)\b""")
+private val fullDate = Regex("""(?<![0-9])(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]{1,2}/[0-9]{4})(?![0-9])""")
 private val nextLabel = Regex("""[;|•]|(?<=kg|%| l) (?=(?:${labels.keys.joinToString("|")})\b)""")
 private const val NUMBER = """[0-9]{1,4}(?:[.,][0-9]{1,2})?"""
 private val measure = Regex(
     """([a-z -]{2,48}?) *:? *($NUMBER) *(kg|%|l)""" +
-        """(?: *\(?[↑↓▲▼△▽↗↘+−-] *$NUMBER *(?:kg|%|l)?\)?)?""",
+        """(?: *(?:\([+−-]|[↑↓▲▼△▽↗↘+−]) *$NUMBER *(?:kg|%|l)?\)?)?""",
 )
 
 /** Only named measures with explicit units, never an isolated change or an inferred mass. */
@@ -72,5 +84,6 @@ internal fun readCompositionText(text: String): CompositionRead {
             line += " $next"
         }
     }
-    return CompositionRead(values - ambiguous, ambiguous, litres && Field.WATER_KG !in ambiguous)
+    val dates = rows.asSequence().flatMap { fullDate.findAll(it) }.map { it.value }.toSet()
+    return CompositionRead(values - ambiguous, ambiguous, litres && Field.WATER_KG !in ambiguous, dates)
 }

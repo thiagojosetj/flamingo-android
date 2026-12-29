@@ -128,7 +128,7 @@ class CompositionTextTest {
             "Gordura corporal 0%", "Skeletal muscle 0.0kg", "Body water NaN kg",
             "Peso 76,123 kg", "Peso 7,9,6 kg", "Peso 7 6 kg", "Peso 70",
             "Peso 81kg/m²", "Músculo esquelético 351 lbs", "Peso 75kgabc",
-            "Peso 98 kg a 102 kg", "Peso 72 kg – 89 kg", "Weight 1e2 kg",
+            "Peso 98 kg a 102 kg", "Peso 72 kg – 89 kg", "Peso 72 kg - 89 kg", "Weight 1e2 kg",
             "Gordura corporal\nIMC\n24%", "Músculo esquelético\n−\n0,1kg",
             "Gordura corporal\n↓\n2,0%", "Peso 78kg\n" + "x".repeat(9000),
         )

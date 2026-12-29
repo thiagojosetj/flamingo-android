@@ -55,6 +55,23 @@ class CompositionPreviewTest {
     }
 
     @Test
+    fun rejectsDifferentOrMultipleExplicitDatesEvenWhenFieldsAreDisjoint() {
+        val draft = MeasurementDraft(date)
+        val incompatible = listOf(
+            "25/03/2026\nPeso 81 kg",
+            "2026-03-25\nMúsculo esquelético 30 kg",
+            "26/03/2026\nPeso 81 kg\n27/03/2026\nÁgua corporal 44 kg",
+        )
+        for (text in incompatible) {
+            assertTrue(CompositionPreview(draft, readCompositionText(text)).accepted.isEmpty())
+        }
+        for (day in listOf("26/03/2026", "26/3/2026", "2026-03-26", "03/26/2026")) {
+            val read = readCompositionText("$day 08:22\nPeso 81 kg\nHistórico\n25/03/2026")
+            assertEquals(mapOf(Field.WEIGHT_KG to "81"), CompositionPreview(draft, read).accepted)
+        }
+    }
+
+    @Test
     fun rejectsUnconfirmedConflictsAndInvalidEditsAsAWhole() {
         val draft = MeasurementDraft(date)
         val conflict = readCompositionText("Peso 79 kg\nPeso 82 kg\nGordura corporal 18%")

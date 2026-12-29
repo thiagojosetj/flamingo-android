@@ -17,13 +17,14 @@ internal class CompositionPreview(
     val suggestions = (read.values - keep).mapValues { (field, amount) -> edits[field] ?: amount.editText() }
     private val selected = suggestions.filterValues { it.isNotBlank() }
     private val review = MeasurementDraft(draft.date, draft.original, draft.text + selected)
+    val matchesDay = read.matchesDay(draft.date)
 
     // A partial selection may be reviewed before entering the weight required to save a new day.
     val errors = review.validate().errors.filterKeys { field ->
         field != Field.WEIGHT_KG || !review.text[field].isNullOrBlank()
     }
     val accepted: Map<Field, String> =
-        if (read.ambiguous.isEmpty() && errors.isEmpty()) {
+        if (matchesDay && read.ambiguous.isEmpty() && errors.isEmpty()) {
             selected.mapValues { (_, text) -> text.trim().replace('.', ',') }
         } else {
             emptyMap()
