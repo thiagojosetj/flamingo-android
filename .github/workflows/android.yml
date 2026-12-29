@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.workflow }}-${{ github.ref }}
+  group: android-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -135,7 +135,8 @@ jobs:
     needs: [verify, device]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     environment: flamingo-release
     outputs:
       bundle: ${{ steps.signed.outputs.artifact-id }}
@@ -151,7 +152,15 @@ jobs:
         run: |
           [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{64}$ ]]
           printf '%s  app-release-unsigned.apk\n' "$EXPECTED_SHA" | sha256sum --check
+      - name: Ignorar a revisão que saiu da ponta da main
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo "sign=true" >> "$GITHUB_OUTPUT"; fi
       - name: Assinar com a chave protegida da distribuição
+        if: steps.current.outputs.sign == 'true'
         shell: bash
         env:
           FLAMINGO_KEYSTORE_BASE64: ${{ secrets.FLAMINGO_KEYSTORE_BASE64 }}
@@ -167,12 +176,14 @@ jobs:
             --ks "$key" --ks-type PKCS12 --ks-pass env:FLAMINGO_KEYSTORE_PASSWORD \
             --v4-signing-enabled false --out Flamingo.apk app-release-unsigned.apk
       - name: Conferir a identidade de atualização antes de guardar o APK
+        if: steps.current.outputs.sign == 'true'
         shell: bash
         run: |
           set -euo pipefail
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs Flamingo.apk |
             grep -Fx 'Signer #1 certificate SHA-256 digest: bdf8d444dfb6d4a8a422010518d2678418c78b52c798d64ab3d2ea32d7bdfe88'
       - name: Entregar somente o APK assinado
+        if: steps.current.outputs.sign == 'true'
         id: signed
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -184,6 +195,10 @@ jobs:
   publish:
     name: Publicar no GitHub Releases
     needs: [verify, sign]
+    if: needs.sign.outputs.bundle != ''
+    concurrency:
+      group: flamingo-stable
+      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
