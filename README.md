@@ -43,7 +43,7 @@ O caminho das medidas é **Galaxy Watch → Samsung Health → Health Connect �
 | Água corporal e massa magra | Health Connect quando disponíveis, captura de tela, texto, CSV ou digitação |
 | Músculo esquelético | Captura de tela, texto, CSV ou digitação |
 
-Em **Ajustes → Samsung Health**, ative **Sincronizar ao abrir** para importar as medidas compartilhadas. Se faltar um dado, [Ler medidas de hoje](docs/LEITURA.md) reconhece uma captura no próprio celular. Confira a prévia antes de salvar. O [adaptador de leitura direta](docs/SAMSUNG-DIRETO.md) exige o SDK licenciado e a aprovação da Samsung para distribuição. O APK público usa o Health Connect.
+Em **Ajustes → Samsung Health**, ative **Sincronizar ao abrir** para importar as medidas compartilhadas. Se faltar um dado, faça uma captura da composição de hoje e toque em [**Compartilhar → Flamingo**](docs/LEITURA.md). Confira a prévia antes de salvar. O [adaptador de leitura direta](docs/SAMSUNG-DIRETO.md) exige o SDK licenciado e a aprovação da Samsung para distribuição. O APK público usa o Health Connect.
 
 Massa magra e músculo esquelético são campos distintos. As proporções de músculo, água e massa magra usam o peso da mesma data. Veja [como conectar o relógio](docs/SAMSUNG.md) e [como os cálculos funcionam](docs/METRICAS.md). Os indicadores são informativos e não substituem avaliação profissional.
 
