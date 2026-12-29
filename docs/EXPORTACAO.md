@@ -23,7 +23,8 @@ Data;Peso (kg);Gordura (%);Músculo esquelético (kg);Água (kg);Massa magra (kg
 ```
 
 - Codificação UTF-8, seis colunas na ordem acima e ponto e vírgula como separador.
-- Datas locais em ordem crescente, no formato `AAAA-MM-DD`, de 1º de janeiro de 1900 até hoje. Cada data aparece uma única vez.
+- Datas locais em ordem crescente no formato `AAAA-MM-DD`. Cada data aparece uma única vez. A restauração aceita de 1º de janeiro de 1900 até hoje.
+- Se uma viagem fizer o calendário voltar um dia, a exportação preserva a data original das medições. Para restaurar o arquivo, aguarde o calendário local alcançar a última data.
 - Valores decimais usam vírgula. A exportação preserva a precisão das medidas armazenadas e dispensa arredondamentos de tela. Um campo vazio representa ausência e um zero representa um valor informado.
 - A escrita usa CRLF. A leitura aceita CRLF ou LF, com ou sem quebra final e com ou sem marca BOM no início do arquivo.
 - Cada linha deve conter pelo menos uma medida. Apenas o cabeçalho representa um diário vazio. Aspas, fórmulas, sinais, separadores de milhares e colunas adicionais são recusados.

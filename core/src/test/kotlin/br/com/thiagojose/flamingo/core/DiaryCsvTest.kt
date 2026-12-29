@@ -130,7 +130,7 @@ class DiaryCsvTest {
             complete.copy(weightKg = Double.NaN),
             complete.copy(waterKg = 100.0),
             complete.copy(date = LocalDate.of(1899, 12, 31)),
-            complete.copy(date = LocalDate.now().plusDays(2)),
+            complete.copy(date = LocalDate.of(10000, 1, 1)),
         )
         for (last in invalid) {
             val destination = StringWriter()
@@ -141,6 +141,15 @@ class DiaryCsvTest {
             assertEquals("Arquivo de medidas inválido.", error.message)
             assertNull(error.cause)
         }
+    }
+
+    @Test
+    fun travelRetainsExistingDatesOnExportButDoesNotAllowFutureImports() {
+        val date = LocalDate.now().plusDays(1)
+        val recorded = complete.copy(date = date)
+        val csv = write(recorded)
+        assertThrows(IllegalArgumentException::class.java) { DiaryCsv.read(csv.reader(), date.minusDays(1)) }
+        assertEquals(listOf(recorded), DiaryCsv.read(csv.reader(), date))
     }
 
     @Test

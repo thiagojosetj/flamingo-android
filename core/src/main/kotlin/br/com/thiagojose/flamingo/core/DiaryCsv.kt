@@ -18,8 +18,9 @@ object DiaryCsv {
 
     fun write(records: List<Measurement>, writer: Writer) {
         val rows = TreeMap<LocalDate, Measurement>()
-        val today = LocalDate.now()
-        for (record in records) rows.addValidated(record, today)
+        // A exportação preserva o acervo mesmo se o relógio do telefone tiver voltado.
+        val lastIsoDate = LocalDate.of(9999, 12, 31)
+        for (record in records) rows.addValidated(record, lastIsoDate)
 
         writer.write("$HEADER\r\n")
         for (row in rows.values) {
@@ -61,8 +62,8 @@ object DiaryCsv {
         return rows.values.toList()
     }
 
-    private fun TreeMap<LocalDate, Measurement>.addValidated(row: Measurement, today: LocalDate) {
-        if (size >= MAX_RECORDS || row.date !in firstDay..today || containsKey(row.date)) invalid()
+    private fun TreeMap<LocalDate, Measurement>.addValidated(row: Measurement, lastDate: LocalDate) {
+        if (size >= MAX_RECORDS || row.date !in firstDay..lastDate || containsKey(row.date)) invalid()
         if (row.isEmpty || row.invalidFields().isNotEmpty()) invalid()
         this[row.date] = row
     }
