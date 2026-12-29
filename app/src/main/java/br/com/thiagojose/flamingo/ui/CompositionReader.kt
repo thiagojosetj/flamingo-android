@@ -20,6 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.diary.MeasurementDraft
@@ -33,20 +36,22 @@ internal fun CompositionReader(
     onApply: (Map<Field, String>) -> Unit,
     onDismiss: () -> Unit,
     initialText: String = "",
-    sourcePicker: @Composable ((onText: (String) -> Unit) -> Unit)? = null,
+    sourcePicker: @Composable ((report: (CaptureRead) -> Unit) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var text by remember(initialText) { mutableStateOf(initialText) }
-    var pasteFailed by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
     val read = remember(text) { readCompositionText(text) }
     var edits by remember(text) { mutableStateOf(emptyMap<Field, String>()) }
     var refillCleared by remember(text) { mutableStateOf(false) }
-    val preview = remember(draft, read, edits, pasteFailed, refillCleared) {
-        CompositionPreview(draft, read, edits, pasteFailed, refillCleared)
+    val paused = reading || problem != null
+    val preview = remember(draft, read, edits, paused, refillCleared) {
+        CompositionPreview(draft, read, edits, paused, refillCleared)
     }
     val tooLong = text.length > MAX_COMPOSITION_TEXT
     fun replaceText(newText: String) {
-        pasteFailed = false
+        problem = null
         text = newText
     }
 
@@ -64,8 +69,16 @@ internal fun CompositionReader(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Caption("Use uma única medição do Samsung Health. Confira o dia e as unidades.")
-                sourcePicker?.invoke(::replaceText)
+                sourcePicker?.invoke { event ->
+                    reading = event is CaptureRead.Loading
+                    when (event) {
+                        CaptureRead.Loading -> problem = null
+                        is CaptureRead.Failure -> problem = event.message
+                        is CaptureRead.Result -> replaceText(event.text)
+                    }
+                }
                 OutlinedTextField(
+                    enabled = !reading,
                     value = if (tooLong) "" else text,
                     onValueChange = ::replaceText,
                     modifier = Modifier.fillMaxWidth().testTag("composition_text"),
@@ -76,17 +89,24 @@ internal fun CompositionReader(
                     textStyle = fonts.bodyMedium,
                     shape = RoundedCornerShape(16.dp),
                     trailingIcon = {
-                        TextButton(onClick = {
+                        TextButton(enabled = !reading, onClick = {
                             val pasted = pastedText(context)
-                            if (pasted.isNullOrBlank()) pasteFailed = true else replaceText(pasted)
+                            if (pasted.isNullOrBlank()) {
+                                problem = "Não foi possível colar. Copie o texto de uma medição e tente novamente."
+                            } else replaceText(pasted)
                         }) { Text("Colar") }
                     },
                 )
+                val notice = problem
                 when {
-                    pasteFailed -> {
-                        Caption("Não foi possível colar. Copie o texto de uma medição e tente novamente.")
+                    reading -> Unit // No editable suggestions until the selected photo has been read.
+                    notice != null -> {
+                        Text(
+                            notice, color = palette.error, style = fonts.bodyMedium,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
                         if (text.isNotBlank() && !tooLong) {
-                            TextButton(onClick = { pasteFailed = false }) { Text("Retomar leitura anterior") }
+                            TextButton(onClick = { problem = null }) { Text("Retomar leitura anterior") }
                         }
                     }
                     tooLong -> Caption("O texto é muito longo. Selecione apenas uma medição.")

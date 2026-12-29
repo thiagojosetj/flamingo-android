@@ -29,10 +29,10 @@ class CompositionPreviewTest {
     fun aFailedPasteBlocksStaleValuesWithoutLosingCorrectedSuggestions() {
         val draft = MeasurementDraft(date)
         val edits = mapOf(Field.WATER_KG to "42,5", Field.MUSCLE_KG to "")
-        val blocked = CompositionPreview(draft, reading, edits, pasteFailed = true)
+        val blocked = CompositionPreview(draft, reading, edits, sourcePaused = true)
         assertTrue(blocked.accepted.isEmpty())
         assertEquals("42,5", blocked.suggestions[Field.WATER_KG])
-        val resumed = CompositionPreview(draft, reading, edits, pasteFailed = false)
+        val resumed = CompositionPreview(draft, reading, edits, sourcePaused = false)
         assertEquals("42,5", resumed.accepted[Field.WATER_KG])
         assertTrue(Field.MUSCLE_KG !in resumed.accepted)
     }

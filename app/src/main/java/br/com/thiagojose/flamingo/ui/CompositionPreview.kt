@@ -10,7 +10,7 @@ internal class CompositionPreview(
     draft: MeasurementDraft,
     read: CompositionRead,
     edits: Map<Field, String> = emptyMap(),
-    pasteFailed: Boolean = false,
+    sourcePaused: Boolean = false,
     refillCleared: Boolean = false,
 ) {
     // Never undo an intentional removal or round a value that already exists in the diary.
@@ -28,7 +28,7 @@ internal class CompositionPreview(
         field != Field.WEIGHT_KG || !review.text[field].isNullOrBlank()
     }
     val accepted: Map<Field, String> =
-        if (!pasteFailed && matchesDay && read.ambiguous.isEmpty() && errors.isEmpty()) {
+        if (!sourcePaused && matchesDay && read.ambiguous.isEmpty() && errors.isEmpty()) {
             selected.mapValues { (_, text) -> text.trim().replace('.', ',') }
         } else {
             emptyMap()

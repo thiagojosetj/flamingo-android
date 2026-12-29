@@ -59,6 +59,7 @@ internal fun HealthScreen(
     onAutomatic: (Boolean) -> Unit,
     onRetry: () -> Unit,
     actions: PlatformActions,
+    onReadToday: () -> Unit,
     onBack: () -> Unit,
 ) {
     val access = state.access
@@ -133,7 +134,7 @@ internal fun HealthScreen(
                     )
                 }
                 HealthAvailability.UNAVAILABLE -> {
-                    Caption("Neste aparelho você pode importar o arquivo de peso da Samsung ou registrar as medidas à mão.")
+                    Caption("Você pode ler uma captura, importar um arquivo da Samsung ou preencher o registro à mão.")
                     Action(
                         "Importar CSV da Samsung", icon = R.drawable.ic_file_spreadsheet,
                         enabled = !state.busy, onClick = chooseCsv,
@@ -180,6 +181,12 @@ internal fun HealthScreen(
                 },
                 tint = palette.secondary, onClick = actions.samsung,
             )
+            Rule(70.dp)
+            Item(
+                R.drawable.ic_upload, "Ler medidas de hoje",
+                "Use uma captura ou cole o texto da composição corporal. Confira os valores antes de salvar.",
+                tint = palette.tertiary, enabled = !state.busy, onClick = onReadToday,
+            )
             if (!unavailable) {
                 Rule(70.dp)
                 Item(
@@ -194,8 +201,8 @@ internal fun HealthScreen(
             Caption("No Samsung Health, vá a Configurações › Baixar dados pessoais e selecione o CSV de peso no Flamingo.")
         } else {
             Caption(
-                "Para músculo esquelético, use o CSV ou a entrada manual. " +
-                    "Água e massa magra só aparecem se forem compartilhadas.",
+                "O Health Connect não fornece músculo esquelético. Use “Ler medidas de hoje” para completar o registro. " +
+                    "Água e massa magra dependem do que o Samsung Health compartilha.",
             )
         }
     }
