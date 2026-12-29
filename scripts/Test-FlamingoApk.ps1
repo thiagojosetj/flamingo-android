@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string] $Apk,
     [string] $AndroidHome = $env:ANDROID_HOME,
     [switch] $Unsigned,
+    [ValidateRange(1, 2100000000)][int] $ExpectedCode,
     [ValidatePattern('^\d+\.\d+\.\d+$')][string] $ExpectedVersion,
     [ValidatePattern('^[\da-fA-F]{64}$')][string] $Certificate
 )
@@ -22,6 +23,9 @@ $package = $manifest | Where-Object { $_.StartsWith("package: name='$app' ") }
 if (-not $package -or $manifest -match '^application-debuggable') { throw 'O APK deve ser a versão release do Flamingo.' }
 if ($ExpectedVersion -and -not $package.Contains(" versionName='$ExpectedVersion' ")) {
     throw "Versão divergente. Use o APK do Flamingo $ExpectedVersion."
+}
+if ($ExpectedCode -and -not $package.Contains(" versionCode='$ExpectedCode' ")) {
+    throw "Código de versão divergente. Esperado $ExpectedCode."
 }
 if ($manifest -cnotcontains "application-label:'Flamingo'" -or
     $manifest -cnotcontains "sdkVersion:'28'" -or $manifest -cnotcontains "targetSdkVersion:'37'") {

@@ -29,11 +29,12 @@ if ($info.variantName -ne 'release' -or $element.outputFile -ne 'app-release-uns
     throw 'Execute :app:assembleRelease antes de assinar.'
 }
 $unsigned = Join-Path $release $element.outputFile
-& $verify -Apk $unsigned -AndroidHome $AndroidHome -ExpectedVersion $element.versionName -Unsigned
+$version = @{ ExpectedVersion = $element.versionName; ExpectedCode = $element.versionCode }
+& $verify -Apk $unsigned -AndroidHome $AndroidHome @version -Unsigned
 
 $output = Join-Path $root "dist/$($element.versionName)"
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$filename = "Flamingo-$($element.versionName).apk"
+$filename = 'Flamingo.apk'
 $apk = Join-Path $output $filename
 $temporary = Join-Path $output "intermediario-$([Guid]::NewGuid()).apk"
 $file = Join-Path (Split-Path -Parent $key) 'password.dpapi'
@@ -52,7 +53,7 @@ try {
     } finally {
         $env:FLAMINGO_APKSIGNER_PASSWORD = $null
     }
-    & $verify -Apk $temporary -AndroidHome $AndroidHome -ExpectedVersion $element.versionName -Certificate $Certificate
+    & $verify -Apk $temporary -AndroidHome $AndroidHome @version -Certificate $Certificate
     $hash = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()
     if ((Test-Path -LiteralPath $apk) -and (Get-FileHash -LiteralPath $apk).Hash -ne $hash) {
         throw 'Já existe outro APK com a mesma versão. Preserve-o e confira a versão antes de continuar.'
