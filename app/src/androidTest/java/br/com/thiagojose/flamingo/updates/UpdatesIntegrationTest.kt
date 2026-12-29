@@ -1,6 +1,9 @@
 package br.com.thiagojose.flamingo.updates
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.UUID
@@ -39,6 +42,24 @@ class UpdatesIntegrationTest {
         )) {
             assertTrue(runCatching { parseRelease(invalid) }.isFailure)
         }
+    }
+
+    @Test
+    fun opensOnlyThePinnedApkOrKnownObtainiumPackages() {
+        val requests = mutableListOf<Intent>()
+        val context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Context>()) {
+            override fun startActivity(intent: Intent) {
+                requests.add(intent)
+                if (intent.`package` == "dev.imranr.obtainium") throw ActivityNotFoundException()
+            }
+        }
+        assertTrue(context.openDownload(parseRelease(payload)))
+        assertEquals(Intent.ACTION_VIEW, requests.single().action)
+        assertEquals("https://github.com/thiagojosetj/flamingo-android/releases/download/v1.2.3/Flamingo.apk", requests.single().dataString)
+        requests.clear()
+        assertTrue(context.openObtainium())
+        assertEquals(listOf("dev.imranr.obtainium", "dev.imranr.obtainium.fdroid"), requests.map { it.`package` })
+        assertTrue(requests.all { it.dataString == "obtainium://add/https://github.com/thiagojosetj/flamingo-android" })
     }
 
     @Test
