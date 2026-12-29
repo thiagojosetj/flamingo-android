@@ -20,7 +20,9 @@ Em **Ajustes → Atualizações**, **Verificar agora** consulta a [última vers�
 
 A permissão de internet permite essa consulta por HTTPS. O GitHub recebe o endereço IP da conexão e cabeçalhos técnicos comuns, incluindo o nome do aplicativo. O Flamingo não envia medidas, perfil, identificadores do aparelho, tokens ou a versão instalada. A comparação acontece no celular. O app guarda em espaço privado a opção de verificação, a hora da tentativa e os dados públicos da versão encontrada, como tamanho e soma de verificação do APK quando disponível.
 
-O download só começa quando você toca em **Baixar APK**. O link abre no navegador e o Android controla a instalação. O atalho opcional para o Obtainium compartilha o endereço público do repositório com esse outro aplicativo. O navegador e o Obtainium têm configurações próprias.
+Se você desligar **Verificar ao abrir**, o Flamingo cancela a consulta automática em andamento. Ao sair da última janela ativa ou apagar os dados, ele também cancela consultas manuais. O app aguarda uma resposta por até 20 segundos. Você pode tentar de novo na mesma tela.
+
+Ao tocar em **Baixar APK**, você pede ao Android para abrir o link no navegador ou no aplicativo associado ao GitHub. Se nenhum app abrir o endereço, você poderá copiá-lo. O Android controla a instalação. O atalho opcional para o Obtainium compartilha o endereço público do repositório com ele. O navegador e os demais aplicativos têm configurações próprias.
 
 ## Arquivos e lembretes
 

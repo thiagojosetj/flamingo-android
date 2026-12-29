@@ -141,7 +141,10 @@ private fun Download(release: Release, development: Boolean, onDownload: (Releas
     Action("Baixar APK", Modifier.testTag("updates_download"), R.drawable.ic_download) {
         failed = !onDownload(release)
     }
-    if (failed) Caption("Não foi possível abrir o link. Confira se há um navegador disponível.")
+    if (failed) {
+        Caption("O Android não conseguiu abrir o link. Copie o endereço e abra no navegador.")
+        SelectionContainer { Text(release.downloadUrl, style = fonts.bodySmall, color = palette.primary) }
+    }
     release.sha256?.let { digest ->
         TextButton(onClick = { showDigest = !showDigest }) {
             Text(if (showDigest) "Ocultar SHA-256" else "Ver SHA-256 do APK")

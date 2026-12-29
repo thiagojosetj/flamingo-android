@@ -78,6 +78,19 @@ class UpdatesScreenTest {
     }
 
     @Test
+    fun failedAndroidHandoffShowsTheSameTrustedLinkForCopying() {
+        state = state.copy(latest = release)
+        compose.setContent {
+            FlamingoTheme(dark = false) {
+                UpdatesScreen(state, {}, {}, { false }, { false }, {})
+            }
+        }
+        compose.onNodeWithText(release.downloadUrl).assertDoesNotExist()
+        compose.onNodeWithTag("updates_download").performScrollTo().performClick()
+        compose.onNodeWithText(release.downloadUrl).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun homeOpensTheReviewPageWithoutDownloadingAnything() {
         var destination: Route? = null
         compose.setContent {
