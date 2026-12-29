@@ -1,8 +1,43 @@
-# Validação da versão 1.0.0
+# Validação do Flamingo
+
+Todos os pesos e registros usados nos ensaios são fictícios. A [última release](https://github.com/thiagojosetj/flamingo-android/releases/latest) identifica o APK disponível hoje. Para reproduzir uma execução, use o código da tag indicada em cada seção.
+
+## Série 1.1
+
+A versão integrada passou nos PRs de [leitura direta opcional](https://github.com/thiagojosetj/flamingo-android/pull/26), [reconhecimento de capturas](https://github.com/thiagojosetj/flamingo-android/pull/27), [atualização no aparelho](https://github.com/thiagojosetj/flamingo-android/pull/29) e [publicação](https://github.com/thiagojosetj/flamingo-android/pull/23). O [relatório do PR de distribuição](https://github.com/thiagojosetj/flamingo-android/actions/runs/52567406820) permite conferir o conjunto de testes anterior ao merge.
+
+| Verificação | Resultado registrado |
+| --- | --- |
+| JVM | 35 testes de `:core` e 161 de `:app`, sem falhas ou casos ignorados |
+| Android 15 | 70 testes instrumentados na CI, com assinatura do pacote de teste e contrato de permissões |
+| Android 17 | Os mesmos 70 testes em um emulador local de 1080 × 2340, sem falhas ou casos ignorados |
+| Android Lint e compilação | Lint sem ocorrências. Compilação de produção com R8, identidade do pacote, manifesto e alinhamento conferidos |
+| Publicação | Histórico de primeiro pai, nova série, código crescente, recusa de revisão ultrapassada, repetição da mesma release e validação de integridade |
+| Instalador | APK explícito sem Git, recusa de downgrade, assinatura incorreta, versão incompatível, mudanças de permissões, cancelamento antes da instalação e limpeza da sessão |
+
+São **266 testes distintos** de Kotlin e Android. Os testes instrumentados foram executados nas duas versões do sistema. Os testes dos scripts de distribuição são adicionais.
+
+### Leitura e privacidade
+
+O ensaio usou imagens em português nos temas claro e escuro. A prévia mantém o peso já inserido. Uma imagem corrompida bloqueia o preenchimento e permite retomar a última leitura. Nos testes de interface, o botão **Preencher** ficou desativado diante de dois pesos diferentes, de uma data numérica divergente no formato dia/mês/ano ou da frase “Variação de peso +0,1 kg”. Os testes de texto também cobrem setas e cabeçalhos de variação. Uma data por extenso ou um sinal perdido na leitura podem passar despercebidos. Confira a data, os números e as unidades antes de salvar.
+
+O aplicativo público continua usando a origem Samsung Health no Health Connect. A [integração direta](SAMSUNG-DIRETO.md) foi avaliada com dados sintéticos, testes de seleção da fonte e revisão da API documentada. O AAR licenciado não foi compilado nesse ensaio. O Galaxy Watch físico, a publicação de medidas reais, as permissões da One UI e o comportamento do aparelho em repouso seguem no [roteiro de aceite](https://github.com/thiagojosetj/flamingo-android/issues/16).
+
+### Atualização do APK assinado
+
+A [execução da main](https://github.com/thiagojosetj/flamingo-android/actions/runs/52568494777) testou, compilou, assinou e publicou a [versão 1.1.0](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.1.0). A tag aponta para `a5d6701`. O QR público levou ao APK de 33.156.448 bytes. O SHA-256 do arquivo baixado conferiu com o publicado no GitHub e com o de `SHA256SUMS.txt`. A assinatura usou o mesmo certificado da série 1.0.
+
+1. Atualizamos a instalação 1.0.0 no emulador Android 17 com o APK público 1.1.0 usando o script de instalação via ADB. A data original de instalação, as 50 pesagens, a altura, o tema escuro e os quatro lembretes foram mantidos. A lista de alarmes do Android confirmou os mesmos horários.
+2. Pelo seletor de fotos do Android, escolhemos uma imagem de teste. A prévia preservou os dados do dia preenchido. Em um dia sem registro, reconheceu peso, músculo esquelético, gordura e água. Ao salvar, o histórico passou a 51 pesagens. Veja as [capturas do ensaio](TELAS.md#completar-a-composição-e-atualizar-o-app).
+3. O botão **Verificar agora** reconheceu a versão instalada. A instalação automática começou desligada. Depois do consentimento e da permissão do Android, o sistema registrou uma tarefa periódica de seis horas com exigência de ociosidade e rede não tarifada. Antecipamos a execução da tarefa pelo agendador do emulador com a tela apagada. A consulta retornou a versão já instalada.
+
+O [registro de distribuição](https://github.com/thiagojosetj/flamingo-android/issues/22) e o [teste do instalador automático](https://github.com/thiagojosetj/flamingo-android/issues/28) acompanham as publicações seguintes. A antecipação do agendador em laboratório não mede o tempo de espera de um Galaxy real.
+
+## Versão 1.0.0
 
 Os testes e as capturas usam dados fictícios. A referência do código Android é o [merge do PR #17](https://github.com/thiagojosetj/flamingo-android/commit/7dacfffdc02390044addfc150df4b85029d9afc4). As entregas de documentação e distribuição preservam esse código.
 
-## Evidências reproduzíveis
+### Evidências reproduzíveis
 
 | Verificação | Resultado |
 | --- | --- |
@@ -15,9 +50,9 @@ Os testes e as capturas usam dados fictícios. A referência do código Android 
 
 Os testes instrumentados são os mesmos em duas versões do sistema. O total é de **140 testes distintos**. Os testes Compose usam estado sintético e os de persistência usam bancos isolados.
 
-O [CI](../.github/workflows/android.yml) executa a variante debug e verifica o pacote release sem precisar de segredos. Baixe os relatórios de cada execução na área de artefatos enquanto estiverem disponíveis. Veja também o [PR das telas](https://github.com/thiagojosetj/flamingo-android/pull/14) e a [revisão das ferramentas de distribuição](https://github.com/thiagojosetj/flamingo-android/pull/17).
+A [CI dessa versão](https://github.com/thiagojosetj/flamingo-android/blob/v1.0.0/.github/workflows/android.yml) executava a variante debug e verificava o pacote release sem precisar de segredos. Baixe os relatórios de cada execução na área de artefatos enquanto estiverem disponíveis. Veja também o [PR das telas](https://github.com/thiagojosetj/flamingo-android/pull/14) e a [revisão das ferramentas de distribuição](https://github.com/thiagojosetj/flamingo-android/pull/17).
 
-## Teste funcional no Android 17
+### Teste funcional no Android 17
 
 Emulador com resolução de 1080 × 2340 e densidade de 420 dpi. Também foram testados rotação com o calendário aberto e fonte do sistema em 200% com 480 dpi.
 
@@ -35,7 +70,7 @@ Emulador com resolução de 1080 × 2340 e densidade de 420 dpi. Também foram t
 
 Os horários de entrega dependem das políticas de energia do Android. Um teste de agendamento bem-sucedido no emulador não garante o mesmo tempo de entrega em repouso na One UI.
 
-## Repetir a validação
+### Repetir a validação
 
 1. Instale o ambiente indicado no [README](../README.md).
 2. Em um emulador de teste sem dados pessoais, execute os comandos de compilação e validação descritos no [guia de release](RELEASE.md).
