@@ -45,7 +45,7 @@ internal fun planImport(
     today: LocalDate,
 ): ImportPlan {
     require(origin != Origin.MANUAL) { "Use o formulário para edições manuais." }
-    val source = if (origin == Origin.SAMSUNG_AUTO) Origin.SAMSUNG else origin
+    val source = origin.automaticSource ?: origin
     val days = linkedMapOf<LocalDate, MutableMap<Field, Double>>()
     var rejected = 0
     var unchanged = 0
@@ -55,7 +55,7 @@ internal fun planImport(
             rejected++
             continue
         }
-        if (origin == Origin.SAMSUNG_AUTO && date in current && current[date] == null) {
+        if (origin.automaticSource != null && date in current && current[date] == null) {
             unchanged++
             continue
         }
@@ -98,6 +98,8 @@ internal fun planImport(
 private fun Origin.canReplace(previous: Origin?): Boolean = when (this) {
     Origin.BACKUP -> previous == null
     Origin.SAMSUNG_CSV -> previous == null || previous == Origin.BACKUP || previous == Origin.SAMSUNG_CSV
-    Origin.SAMSUNG, Origin.SAMSUNG_AUTO -> previous != Origin.MANUAL
+    Origin.SAMSUNG, Origin.SAMSUNG_AUTO ->
+        previous != Origin.MANUAL && previous != Origin.SAMSUNG_DIRECT && previous != Origin.SAMSUNG_DIRECT_AUTO
+    Origin.SAMSUNG_DIRECT, Origin.SAMSUNG_DIRECT_AUTO -> previous != Origin.MANUAL
     Origin.MANUAL -> false
 }

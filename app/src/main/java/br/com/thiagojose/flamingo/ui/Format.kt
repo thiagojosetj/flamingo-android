@@ -37,7 +37,8 @@ val Field.title: String get() = when (this) {
 
 val Origin.title: String get() = when (this) {
     Origin.MANUAL -> "Manual"
-    Origin.SAMSUNG, Origin.SAMSUNG_AUTO -> "Samsung Health"
+    Origin.SAMSUNG, Origin.SAMSUNG_AUTO -> "Health Connect"
+    Origin.SAMSUNG_DIRECT, Origin.SAMSUNG_DIRECT_AUTO -> "Samsung Health · direto"
     Origin.SAMSUNG_CSV -> "CSV Samsung"
     Origin.BACKUP -> "Cópia do Flamingo"
 }

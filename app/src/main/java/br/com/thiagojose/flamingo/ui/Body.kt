@@ -74,7 +74,7 @@ internal fun Body(state: DiaryState, edit: (LocalDate) -> Unit, health: () -> Un
         measure != null && (item.percentage(measure) != null || item.mass(measure) != null)
     } ?: Metric.FAT
     Page {
-        PageTitle("Composição", "Explore cada medida do seu corpo por data.")
+        PageTitle("Composição", "Cada dia reúne medidas que podem ter sido feitas em horários diferentes.")
         if (row == null || measure == null) {
             Panel {
                 Badge(R.drawable.ic_watch, palette.tertiary, 52.dp)
