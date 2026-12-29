@@ -127,6 +127,24 @@ class DiaryStoreTest {
     }
 
     @Test
+    fun travelCanMoveTheCalendarBehindARecordWithoutPreventingDeletion() {
+        withTestDatabase { name ->
+            val tomorrow = LocalDate.now().plusDays(1)
+            DiaryStore(context, name).use { it.saveManual(record) }
+            context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+                db.execSQL("UPDATE diary SET epoch_day = ?", arrayOf(tomorrow.toEpochDay()))
+            }
+            DiaryStore(context, name).use { store ->
+                assertEquals(tomorrow, store.entries().single().measurement.date)
+                store.delete(tomorrow)
+                assertTrue(store.entries().isEmpty())
+                store.delete(day)
+                assertEquals(1, store.preview(listOf(record), Origin.SAMSUNG_AUTO).inserted)
+            }
+        }
+    }
+
+    @Test
     fun aDatabaseErrorRollsBackEarlierWritesFromTheSameBatch() {
         withTestDatabase { name ->
             val original = record.copy(date = day.minusDays(2))

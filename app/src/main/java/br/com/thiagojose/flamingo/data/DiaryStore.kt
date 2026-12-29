@@ -32,8 +32,10 @@ class DiaryStore internal constructor(context: Context, databaseName: String?) :
 
     @Synchronized
     fun delete(date: LocalDate) {
-        require(date in FIRST_DAY..LocalDate.now()) { "Confira a data da medição." }
-        helper.writableDatabase.writeDay(date, null)
+        // A viagem para outro fuso pode deixar a última pesagem à frente do calendário local.
+        helper.writableDatabase.transaction {
+            if (readDays(date..date)[date] != null) writeDay(date, null)
+        }
     }
 
     /** Limpa também as datas excluídas. O chamador deve antes desativar a sincronização automática. */
