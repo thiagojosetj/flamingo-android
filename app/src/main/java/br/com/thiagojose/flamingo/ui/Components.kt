@@ -83,12 +83,12 @@ fun Brand() {
 }
 
 @Composable
-fun Page(content: @Composable ColumnScope.() -> Unit) {
+fun Page(gap: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()
                 .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(gap),
             content = content,
         )
     }
@@ -179,10 +179,11 @@ fun Item(
     title: String,
     subtitle: String? = null,
     tint: Color = palette.primary,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -209,11 +210,13 @@ fun DecimalField(
     error: String? = null,
     placeholder: String? = null,
     onDone: (() -> Unit)? = null,
+    enabled: Boolean = true,
     onValueChange: (String) -> Unit,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
         value = text,
+        enabled = enabled,
         onValueChange = { if (it.length <= 18) onValueChange(it) },
         modifier = modifier.fillMaxWidth(),
         label = { Text(label) },
