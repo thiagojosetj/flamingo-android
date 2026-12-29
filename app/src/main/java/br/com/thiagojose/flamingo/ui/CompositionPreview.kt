@@ -10,9 +10,13 @@ internal class CompositionPreview(
     draft: MeasurementDraft,
     read: CompositionRead,
     edits: Map<Field, String> = emptyMap(),
+    pasteFailed: Boolean = false,
+    refillCleared: Boolean = false,
 ) {
     // Never undo an intentional removal or round a value that already exists in the diary.
-    private val keep = draft.text.filterValues { it.isNotBlank() }.keys + draft.original?.values().orEmpty().keys
+    private val saved = draft.original?.values().orEmpty().keys
+    val cleared = draft.text.filterValues { it.isBlank() }.keys.intersect(read.values.keys) - saved
+    private val keep = saved + if (refillCleared) draft.text.keys - cleared else draft.text.keys
     val preserved = read.values.keys.intersect(keep)
     val suggestions = (read.values - keep).mapValues { (field, amount) -> edits[field] ?: amount.editText() }
     private val selected = suggestions.filterValues { it.isNotBlank() }
@@ -24,7 +28,7 @@ internal class CompositionPreview(
         field != Field.WEIGHT_KG || !review.text[field].isNullOrBlank()
     }
     val accepted: Map<Field, String> =
-        if (matchesDay && read.ambiguous.isEmpty() && errors.isEmpty()) {
+        if (!pasteFailed && matchesDay && read.ambiguous.isEmpty() && errors.isEmpty()) {
             selected.mapValues { (_, text) -> text.trim().replace('.', ',') }
         } else {
             emptyMap()

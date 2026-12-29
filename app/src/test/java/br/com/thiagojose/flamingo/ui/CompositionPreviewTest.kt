@@ -26,6 +26,31 @@ class CompositionPreviewTest {
     }
 
     @Test
+    fun aFailedPasteBlocksStaleValuesWithoutLosingCorrectedSuggestions() {
+        val draft = MeasurementDraft(date)
+        val edits = mapOf(Field.WATER_KG to "42,5", Field.MUSCLE_KG to "")
+        val blocked = CompositionPreview(draft, reading, edits, pasteFailed = true)
+        assertTrue(blocked.accepted.isEmpty())
+        assertEquals("42,5", blocked.suggestions[Field.WATER_KG])
+        val resumed = CompositionPreview(draft, reading, edits, pasteFailed = false)
+        assertEquals("42,5", resumed.accepted[Field.WATER_KG])
+        assertTrue(Field.MUSCLE_KG !in resumed.accepted)
+    }
+
+    @Test
+    fun aClearedDraftFieldNeedsOptInAndSavedRemovalsStillStayEmpty() {
+        val draft = MeasurementDraft(date, Measurement(date, weightKg = 79.0, muscleKg = 34.0))
+            .edit(Field.WATER_KG, "40,5")
+            .edit(Field.WATER_KG, "")
+            .edit(Field.MUSCLE_KG, "")
+        val preview = CompositionPreview(draft, reading)
+        assertEquals(mapOf(Field.FAT_PERCENT to "21,5"), preview.accepted)
+        val unlocked = CompositionPreview(draft, reading, refillCleared = true)
+        assertEquals(mapOf(Field.FAT_PERCENT to "21,5", Field.WATER_KG to "40"), unlocked.accepted)
+        assertEquals(setOf(Field.WEIGHT_KG, Field.MUSCLE_KG), unlocked.preserved)
+    }
+
+    @Test
     fun reviewsOnlySuggestedFieldsAllowsOmissionsAndNormalizesDecimals() {
         val edits = mapOf(Field.FAT_PERCENT to "", Field.MUSCLE_KG to "30.75", Field.LEAN_KG to "45")
         val preview = CompositionPreview(MeasurementDraft(date), reading, edits)
@@ -68,6 +93,41 @@ class CompositionPreviewTest {
         for (day in listOf("26/03/2026", "26/3/2026", "2026-03-26", "03/26/2026")) {
             val read = readCompositionText("$day 08:22\nPeso 81 kg\nHistórico\n25/03/2026")
             assertEquals(mapOf(Field.WEIGHT_KG to "81"), CompositionPreview(draft, read).accepted)
+        }
+    }
+
+    @Test
+    fun disallowsMixingDayHeadingsWithAndWithoutAYear() {
+        val draft = MeasurementDraft(date)
+        val incompatible = listOf(
+            "25/03\nPeso 81 kg",
+            "26/03\nPeso 78 kg\n25/03\nÁgua corporal 43 kg",
+            "26/03/2026\nPeso 78 kg\n25/3 08:15\nMúsculo esquelético 32 kg",
+            "26/03 06:35\nPeso 78 kg\n2026-03-25\nGordura corporal 23%",
+            "Data: 3/4\nPeso 81 kg",
+            "03/25 07:20\nPeso 81 kg",
+        )
+        for (text in incompatible) {
+            assertTrue(text, CompositionPreview(draft, readCompositionText(text)).accepted.isEmpty())
+        }
+    }
+
+    @Test
+    fun keepsOneDayWithAShortHeadingOrTimeAndIgnoresHistoryDates() {
+        val draft = MeasurementDraft(date)
+        for (header in listOf("26/03", "26/3", "26/03 às 07:40", "03/26 7:40 AM", "Data: 26/03")) {
+            val text = "$header\nPeso 81 kg\n26/03 08:10\nÁgua corporal 41 L\nHistórico\n25/03"
+            val preview = CompositionPreview(draft, readCompositionText(text))
+            assertEquals(header, mapOf(Field.WEIGHT_KG to "81", Field.WATER_KG to "41"), preview.accepted)
+        }
+    }
+
+    @Test
+    fun arbitraryRatiosScoresAndBodyMassIndexAreNotDayHeadings() {
+        val draft = MeasurementDraft(date)
+        for (part in listOf("1/2", "3/4", "IMC 23/05", "IMC\n23/05", "BMI 21,4 kg/m²", "Amostras 06/10", "5/10 kg", "75/80")) {
+            val read = readCompositionText("$part\nPeso 81 kg")
+            assertEquals(part, mapOf(Field.WEIGHT_KG to "81"), CompositionPreview(draft, read).accepted)
         }
     }
 
