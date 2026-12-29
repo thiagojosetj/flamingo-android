@@ -9,6 +9,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** A ausência do adaptador é distinta de um SDK instalado sem consentimento. */
 enum class DirectAccess { REQUESTABLE, GRANTED, UNAVAILABLE }
 
+enum class SamsungRoute { DIRECT, HEALTH_CONNECT }
+
 internal class SamsungDirect(
     val granted: suspend () -> Boolean,
     val read: suspend () -> List<Measurement>,
@@ -19,7 +21,9 @@ internal class SamsungReading(
     val records: List<Measurement>,
     val direct: DirectAccess?,
     val connectFields: Set<Field>?,
-)
+) {
+    val route get() = if (connectFields == null) SamsungRoute.DIRECT else SamsungRoute.HEALTH_CONNECT
+}
 
 private suspend fun <T> attempt(timeoutMillis: Long, action: suspend () -> T): T? = try {
     withTimeoutOrNull(timeoutMillis) { action() }

@@ -6,6 +6,8 @@ import br.com.thiagojose.flamingo.data.ImportReport
 import br.com.thiagojose.flamingo.data.Origin
 import br.com.thiagojose.flamingo.health.DirectAccess
 import br.com.thiagojose.flamingo.health.HealthAvailability
+import br.com.thiagojose.flamingo.health.SamsungReading
+import br.com.thiagojose.flamingo.health.SamsungRoute
 import br.com.thiagojose.flamingo.reminders.Reminder
 import br.com.thiagojose.flamingo.reminders.ReminderKind
 import java.time.LocalDate
@@ -20,6 +22,10 @@ data class Access(
 ) {
     val connectGranted get() = status == HealthAvailability.AVAILABLE && granted.isNotEmpty()
     val connected get() = direct == DirectAccess.GRANTED || connectGranted
+
+    internal fun afterRead(reading: SamsungReading): Access =
+        if (reading.connectFields == null) copy(direct = reading.direct, error = null)
+        else Access(HealthAvailability.AVAILABLE, reading.connectFields, direct = reading.direct)
 }
 
 data class ImportPreview(
@@ -30,6 +36,7 @@ data class ImportPreview(
     val skipped: Int,
     val duplicates: Int,
     val invalidFields: Int,
+    val readVia: SamsungRoute? = null,
 ) {
     val hasChanges get() = report.inserted + report.updated > 0
     override fun toString() = "ImportPreview(…)"
@@ -45,6 +52,7 @@ data class DiaryState(
     val editor: MeasurementDraft? = null,
     val preview: ImportPreview? = null,
     val access: Access = Access(),
+    val lastReadVia: SamsungRoute? = null,
     val reminders: List<Reminder> = emptyList(),
     val canNotify: Boolean = false,
     val blockedChannels: Set<ReminderKind> = emptySet(),
