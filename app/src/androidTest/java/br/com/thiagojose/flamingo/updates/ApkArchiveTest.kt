@@ -27,6 +27,9 @@ class ApkArchiveTest {
         assertEquals(current.signers, archive.signers)
         assertEquals(64, archive.signers.single().length)
         assertTrue("android.permission.INTERNET" in archive.permissions)
+        assertTrue(current.development)
+        assertTrue(archive.packageName.endsWith(".debug"))
+        assertTrue(archive.version.endsWith("-dev"))
         assertTrue(archive.development)
         assertThrows(IllegalArgumentException::class.java) {
             verifyReplacement(current, archive.copy(code = current.code + 1, version = "99.0.0"), Release("99.0.0", 1, "a".repeat(64)))
