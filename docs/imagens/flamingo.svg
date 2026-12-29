@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img">
+    <title>Flamingo</title>
+    <path d="M29,41 L29,60 M34,43 L42,51 L32,56"
+        stroke-width="2.6" stroke-linecap="round"
+        stroke-linejoin="round" stroke="#A32D55" />
+    <path fill="#E63562"
+        d="M7,29 C18,34 25,19 39,30 C42,32 44,36 43,40 C41,48 26,50 18,43 C12,38 10,32 7,29Z" />
+    <path fill="#FF6279"
+        d="M33,43 C44,41 40,35 34,29 C28,23 23,18 27,10 C31,2 44,1 48,9 C50,14 47,18 42,18 C38,18 36,15 35,13 C30,19 39,23 44,30 C51,40 43,48 33,47Z" />
+    <path fill="#FF917F"
+        d="M5,28 C17,32 23,22 34,28 C38,30 40,35 39,37 C31,35 24,46 13,35Z" />
+    <path fill="#FFBE9E"
+        d="M13,30 C21,31 26,25 34,30 C25,29 21,36 13,30Z" />
+    <path fill="#FFF5E6"
+        d="M44,11 C53,10 56,16 52,22 L44,17Z" />
+    <path fill="#322039"
+        d="M49,14 Q61,18 51,27 L51,22 L46,18Z M42,10 m-1.65,0 a1.65,1.65 0,1 0,3.3 0 a1.65,1.65 0,1 0,-3.3 0" />
+</svg>
