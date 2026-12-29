@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -46,9 +48,10 @@ import java.time.LocalDate
 
 @Composable
 internal fun Choices(options: List<String>, selected: Int, choose: (Int) -> Unit) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth().background(palette.surfaceContainerHighest, RoundedCornerShape(16.dp))
             .selectableGroup().padding(4.dp),
+        maxItemsInEachRow = if (options.size > 3 && LocalDensity.current.fontScale >= 1.5f) 2 else options.size,
     ) {
         options.forEachIndexed { index, text ->
             val active = index == selected
@@ -116,8 +119,11 @@ internal fun History(state: DiaryState, edit: (LocalDate) -> Unit) {
                         Caption("Escolha outro intervalo ou adicione uma pesagem ao diário.")
                         Action("Adicionar pesagem", icon = R.drawable.ic_plus) { edit(today) }
                     } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
+                        FlowRow(
+                            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.padding(end = 8.dp)) {
                                 Text("${active.value.simple()} kg", style = fonts.headlineMedium)
                                 Text(active.date.numeric(), style = fonts.labelMedium, color = palette.onSurfaceVariant)
                             }

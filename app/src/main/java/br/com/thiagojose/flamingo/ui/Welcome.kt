@@ -4,13 +4,15 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,13 +22,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -51,8 +54,8 @@ fun sunrise(): Brush = Brush.linearGradient(
 
 @Composable
 internal fun Welcome(onStart: (height: Double?, weigh: Boolean) -> Unit) {
-    var height by remember { mutableStateOf("") }
-    var invalid by remember { mutableStateOf(false) }
+    var height by rememberSaveable { mutableStateOf("") }
+    var invalid by rememberSaveable { mutableStateOf(false) }
     fun accept(weigh: Boolean) {
         val value = Field.HEIGHT_CM.parse(height)
         invalid = height.isNotBlank() && value == null
@@ -65,16 +68,24 @@ internal fun Welcome(onStart: (height: Double?, weigh: Boolean) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Brand()
-            Box(
-                Modifier.fillMaxWidth().height(222.dp).clip(RoundedCornerShape(32.dp)).background(sunrise()),
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(sunrise()),
             ) {
-                Lagoon(Modifier.fillMaxSize())
+                val largeType = LocalDensity.current.fontScale > 1.2f
+                val tight = maxWidth < 340.dp || largeType
+                val art = if (tight) maxWidth * 0.54f else minOf(maxWidth * 0.67f, 245.dp)
+                Lagoon(Modifier.align(Alignment.BottomEnd).width(art))
                 Column(
-                    Modifier.align(Alignment.CenterStart).padding(start = 22.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Modifier.align(Alignment.CenterStart).width(maxWidth * 0.61f)
+                        .heightIn(min = if (tight) 190.dp else 222.dp)
+                        .padding(start = if (tight) 16.dp else 22.dp, top = 14.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                 ) {
                     Glyph(R.drawable.ic_sunrise, palette.primary, 30.dp)
-                    Text("Seu diário\nde peso", style = fonts.headlineMedium, modifier = Modifier.semantics { heading() })
+                    Text(
+                        "Seu diário\nde peso", style = if (tight) fonts.headlineSmall else fonts.headlineMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -84,7 +95,7 @@ internal fun Welcome(onStart: (height: Double?, weigh: Boolean) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DecimalField(
                     height, "Altura (opcional)", "cm", Modifier.testTag("welcome_height"),
-                    error = if (invalid) "Use centímetros, de 50 a 300. Exemplo: 175." else null,
+                    error = if (invalid) "Use centímetros, de 50 a 300. Por exemplo, 175." else null,
                     placeholder = "175",
                 ) { height = it; invalid = false }
                 Caption("A altura permite calcular seu IMC. Você pode informá-la depois.")
