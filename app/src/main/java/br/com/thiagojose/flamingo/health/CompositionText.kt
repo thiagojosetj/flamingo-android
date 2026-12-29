@@ -3,6 +3,7 @@ package br.com.thiagojose.flamingo.health
 import br.com.thiagojose.flamingo.core.Field
 import java.text.Normalizer
 import java.time.LocalDate
+import java.time.Month
 
 internal class CompositionRead(
     val values: Map<Field, Double> = emptyMap(),
@@ -13,9 +14,10 @@ internal class CompositionRead(
     /** Never change the day. Slash dates default to Brazil unless clearly month/day/year. */
     fun matchesDay(day: LocalDate): Boolean = numericDates.all { raw ->
         if ('-' in raw) return@all raw == day.toString()
-        val (first, second, year) = raw.split('/').map(String::toInt)
+        val parts = raw.split('/').map(String::toInt)
+        val (first, second) = parts
         val monthFirst = second > 12
-        day.year == year && day.monthValue == (if (monthFirst) first else second) &&
+        (parts.size == 2 || day.year == parts[2]) && day.monthValue == (if (monthFirst) first else second) &&
             day.dayOfMonth == (if (monthFirst) second else first)
     }
 }
@@ -40,14 +42,35 @@ private val labels = mapOf(
 
 private val accents = Regex("""\p{M}+""")
 private val whitespace = Regex("""[\s\p{Z}]+""")
-private val history = Regex("""^(historico|tendencias|variacao|anterior|history|trends|changes?|previous)\b""")
+private val history = Regex("""^(historico|tendencias?|variacao|variacoes|anterior|anteriores|history|trends?|changes?|variations?|previous)\b""")
+private val comparison = Regex("""^(metas?|objetivos?|diferencas?|comparacao|comparacoes|goals?|targets?|differences?|comparisons?)\b""")
+private val quantity = Regex("""[0-9] *(?:kg|%|l)""")
 private val fullDate = Regex("""(?<![0-9])(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]{1,2}/[0-9]{4})(?![0-9])""")
+private val shortDate = Regex(
+    """(?:(?:data|date) *:? *)?([0-9]{1,2}/[0-9]{1,2})""" +
+        """(?:,? (?:(?:as|at) )?(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?(?: [ap]m)?)?""",
+)
+private val dateContext = Regex("""composicao corporal|body composition|hoje|ontem|today|yesterday|.*(?:kg|%| l)\)?""")
 private val nextLabel = Regex("""[;|•]|(?<=kg|%| l) (?=(?:${labels.keys.joinToString("|")})\b)""")
 private const val NUMBER = """[0-9]{1,4}(?:[.,][0-9]{1,2})?"""
 private val measure = Regex(
     """([a-z -]{2,48}?) *:? *($NUMBER) *(kg|%|l)""" +
         """(?: *(?:\([+−-]|[↑↓▲▼△▽↗↘+−]) *$NUMBER *(?:kg|%|l)?\)?)?""",
 )
+
+/** A short date needs its own heading. Avoid reading fragments of ratios, scores and BMI as dates. */
+private fun shortHeading(line: String, previous: String?): String? {
+    val raw = shortDate.matchEntire(line)?.groupValues?.get(1) ?: return null
+    val (first, second) = raw.split('/').map(String::toInt)
+    val day = if (second > 12) second else first
+    val month = if (second > 12) first else second
+    if (month !in 1..12 || day !in 1..Month.of(month).maxLength()) return null
+    if (line == raw) {
+        if (raw.length < 5 && day <= 12) return null // "1/2" needs an explicit date label or time.
+        if (previous != null && !dateContext.matches(previous)) return null
+    }
+    return raw
+}
 
 /** Only named measures with explicit units, never an isolated change or an inferred mass. */
 internal fun readCompositionText(text: String): CompositionRead {
@@ -57,7 +80,10 @@ internal fun readCompositionText(text: String): CompositionRead {
         .flatMap { it.trim().replace(whitespace, " ").splitToSequence(nextLabel) }
         .map(String::trim)
         .filter(String::isNotEmpty)
-        .takeWhile { !history.containsMatchIn(it) }
+        .takeWhile { line ->
+            // A goal on one line ("Meta de peso 70 kg") is not a section heading.
+            !history.containsMatchIn(line) && (!comparison.containsMatchIn(line) || quantity.containsMatchIn(line))
+        }
         .toList()
     val values = mutableMapOf<Field, Double>()
     val ambiguous = mutableSetOf<Field>()
@@ -84,6 +110,11 @@ internal fun readCompositionText(text: String): CompositionRead {
             line += " $next"
         }
     }
-    val dates = rows.asSequence().flatMap { fullDate.findAll(it) }.map { it.value }.toSet()
+    val dates = buildSet {
+        rows.forEachIndexed { position, line ->
+            fullDate.findAll(line).forEach { add(it.value) }
+            shortHeading(line, rows.getOrNull(position - 1))?.let(::add)
+        }
+    }
     return CompositionRead(values - ambiguous, ambiguous, litres && Field.WATER_KG !in ambiguous, dates)
 }

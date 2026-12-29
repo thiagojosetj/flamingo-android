@@ -112,6 +112,28 @@ class CompositionTextTest {
     }
 
     @Test
+    fun ignoresUnsignedValuesUnderVariationAndGoalHeadings() {
+        val headers = listOf(
+            "Variações", "VARIACOES:", "Diferença desde ontem", "Diferenças", "Comparação com 25/03",
+            "Metas", "Objetivo", "Changes", "Variations", "Difference since yesterday",
+            "Comparison", "Targets", "Goal",
+        )
+        for (header in headers) {
+            val read = readCompositionText(
+                "Peso 78 kg\n$header\nMúsculo esquelético 0,3 kg\nÁgua corporal 0,5 kg\nGordura corporal 1,2 %",
+            )
+            assertEquals(header, mapOf(Field.WEIGHT_KG to 78.0), read.values)
+        }
+        assertTrue(readCompositionText("Metas\nPeso 70 kg").values.isEmpty())
+    }
+
+    @Test
+    fun anInlineGoalOrDeltaDoesNotSuppressTheRealResultThatFollows() {
+        val read = readCompositionText("Meta de peso 72 kg\nDifference 1%\nPeso 78 kg\nGordura corporal 23 %")
+        assertEquals(mapOf(Field.WEIGHT_KG to 78.0, Field.FAT_PERCENT to 23.0), read.values)
+    }
+
+    @Test
     fun refusesTwoDifferentValuesWithoutPickingFirstOrLast() {
         val result = readCompositionText(
             "Peso 77 kg\nPeso 76.5 kg\nWeight 77 kg\nÁgua corporal 42 kg\nÁgua corporal 42,0kg",

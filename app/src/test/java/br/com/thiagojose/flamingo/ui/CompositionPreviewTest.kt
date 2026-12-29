@@ -72,6 +72,41 @@ class CompositionPreviewTest {
     }
 
     @Test
+    fun disallowsMixingDayHeadingsWithAndWithoutAYear() {
+        val draft = MeasurementDraft(date)
+        val incompatible = listOf(
+            "25/03\nPeso 81 kg",
+            "26/03\nPeso 78 kg\n25/03\nÁgua corporal 43 kg",
+            "26/03/2026\nPeso 78 kg\n25/3 08:15\nMúsculo esquelético 32 kg",
+            "26/03 06:35\nPeso 78 kg\n2026-03-25\nGordura corporal 23%",
+            "Data: 3/4\nPeso 81 kg",
+            "03/25 07:20\nPeso 81 kg",
+        )
+        for (text in incompatible) {
+            assertTrue(text, CompositionPreview(draft, readCompositionText(text)).accepted.isEmpty())
+        }
+    }
+
+    @Test
+    fun keepsOneDayWithAShortHeadingOrTimeAndIgnoresHistoryDates() {
+        val draft = MeasurementDraft(date)
+        for (header in listOf("26/03", "26/3", "26/03 às 07:40", "03/26 7:40 AM", "Data: 26/03")) {
+            val text = "$header\nPeso 81 kg\n26/03 08:10\nÁgua corporal 41 L\nHistórico\n25/03"
+            val preview = CompositionPreview(draft, readCompositionText(text))
+            assertEquals(header, mapOf(Field.WEIGHT_KG to "81", Field.WATER_KG to "41"), preview.accepted)
+        }
+    }
+
+    @Test
+    fun arbitraryRatiosScoresAndBodyMassIndexAreNotDayHeadings() {
+        val draft = MeasurementDraft(date)
+        for (part in listOf("1/2", "3/4", "IMC 23/05", "IMC\n23/05", "BMI 21,4 kg/m²", "Amostras 06/10", "5/10 kg", "75/80")) {
+            val read = readCompositionText("$part\nPeso 81 kg")
+            assertEquals(part, mapOf(Field.WEIGHT_KG to "81"), CompositionPreview(draft, read).accepted)
+        }
+    }
+
+    @Test
     fun rejectsUnconfirmedConflictsAndInvalidEditsAsAWhole() {
         val draft = MeasurementDraft(date)
         val conflict = readCompositionText("Peso 79 kg\nPeso 82 kg\nGordura corporal 18%")
