@@ -8,8 +8,9 @@ O pacote Android é `br.com.thiagojose.flamingo`. O QR code abaixo aponta para a
 
 1. Abra a release acima no S24+ ou leia o QR code com a câmera para baixar o mesmo APK.
 2. Confira se a origem é `github.com/thiagojosetj/flamingo-android`. Em **Meus Arquivos → Downloads**, toque em **Flamingo.apk**.
-3. Siga as confirmações do Android apenas se reconhecer o arquivo. Se conceder permissão de instalação à fonte, pode revogá-la após a instalação.
+3. Siga as confirmações do Android apenas se reconhecer o arquivo. O [Google Play Protect](https://support.google.com/googleplay/answer/2812853?hl=pt-BR) pode oferecer o envio do APK público ao Google para análise. Mantenha a proteção ligada e confira o resultado. Se conceder permissão de instalação à fonte, pode revogá-la após a instalação.
 4. Abra **Flamingo**. Informe a altura em centímetros, toque em **Registrar meu peso** e salve a pesagem em kg. A altura é opcional e pode ser alterada em **Ajustes → Altura e meta**.
+5. No sino de **Hoje**, permita as notificações, escolha os horários de pesagem e refeições e toque em **Testar notificação**. Para trazer as medições do relógio, siga o [passo a passo do Samsung Health](SAMSUNG.md#configurar-no-galaxy-s24).
 
 <p align="center"><img src="imagens/qr-flamingo.png" width="190" alt="QR code para o APK atual do Flamingo"></p>
 
@@ -21,7 +22,7 @@ O app tenta atualizar quando o aparelho está ocioso em uma rede não tarifada. 
 
 ### Se o aparelho bloquear a instalação
 
-O Flamingo é uma distribuição independente, sem publicação nas lojas ou registro de desenvolvedor verificado nesta entrega. No Brasil, aparelhos Android certificados podem exigir o fluxo avançado de instalação para apps sem registro. Consulte a [orientação oficial do Android](https://developer.android.com/developer-verification/guides/faq?hl=pt-BR). O [Bloqueador automático da One UI](https://www.samsung.com/br/support/mobile-devices/proteja-seu-dispositivo-galaxy-com-a-nova-funcao-auto-blocker/) também pode impedir a instalação por fontes externas ou o uso de comandos USB.
+O Flamingo é uma distribuição independente, sem publicação nas lojas ou registro de desenvolvedor verificado nesta entrega. No Brasil, [aparelhos Android certificados](https://developer.android.com/developer-verification/guides/faq?hl=pt-BR) podem exigir uma verificação adicional para instalar ou atualizar apps sem registro. Se aparecer um aviso de **desenvolvedor não verificado**, consulte os riscos na [ajuda do Android](https://support.google.com/android/answer/17588095?hl=pt-BR). O procedimento avançado inclui uma espera de segurança de 24 horas. O [Bloqueador automático da One UI](https://www.samsung.com/br/support/mobile-devices/proteja-seu-dispositivo-galaxy-com-a-nova-funcao-auto-blocker/) também pode impedir a instalação por fontes externas ou o uso de comandos USB.
 
 Se o próprio aparelho estiver autorizado para desenvolvimento, outra opção é a instalação por ADB descrita abaixo. Preserve as proteções do celular e as políticas do administrador do aparelho. O Flamingo dispensa root, APKs modificados e credenciais da Samsung.
 
