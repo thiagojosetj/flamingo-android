@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
 }
+
+val baseVersion = Properties().apply {
+    rootProject.file("gradle/flamingo-version.properties").inputStream().use { load(it) }
+}
+val releaseName = providers.gradleProperty("flamingoVersionName").getOrElse(baseVersion.getProperty("versionName"))
+val releaseCode = providers.gradleProperty("flamingoVersionCode").getOrElse(baseVersion.getProperty("versionCode")).toInt()
 
 android {
     namespace = "br.com.thiagojose.flamingo"
@@ -15,8 +23,8 @@ android {
         applicationId = "br.com.thiagojose.flamingo"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = releaseCode
+        versionName = releaseName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
