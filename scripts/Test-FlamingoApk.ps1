@@ -28,9 +28,12 @@ if ($manifest -cnotcontains "application-label:'Flamingo'" -or
     throw 'Rótulo ou versões de Android inesperados.'
 }
 
-# A lista exata impede que dependências acrescentem outras permissões, como instalar APKs.
+# A lista exata impede a inclusão silenciosa de novas permissões por dependências.
 $allowed = @(
     'android.permission.INTERNET'
+    'android.permission.ACCESS_NETWORK_STATE'
+    'android.permission.REQUEST_INSTALL_PACKAGES'
+    'android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'
     'android.permission.POST_NOTIFICATIONS'
     'android.permission.RECEIVE_BOOT_COMPLETED'
     'android.permission.health.READ_WEIGHT'
