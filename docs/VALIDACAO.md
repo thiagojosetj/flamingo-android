@@ -19,7 +19,7 @@ São **266 testes distintos** de Kotlin e Android. Os testes instrumentados fora
 
 ### Leitura e privacidade
 
-O ensaio usou imagens em português nos temas claro e escuro. A prévia mantém o peso já inserido. Uma imagem corrompida bloqueia o preenchimento e permite retomar a última leitura. O texto com duas quantidades ambíguas, uma data divergente ou apenas uma variação não habilita o preenchimento automático daquele resultado.
+O ensaio usou imagens em português nos temas claro e escuro. A prévia mantém o peso já inserido. Uma imagem corrompida bloqueia o preenchimento e permite retomar a última leitura. Nos testes de interface, o botão **Preencher** ficou desativado diante de dois pesos diferentes, de uma data numérica divergente no formato dia/mês/ano ou da frase “Variação de peso +0,1 kg”. Os testes de texto também cobrem setas e cabeçalhos de variação. Uma data por extenso ou um sinal perdido na leitura podem passar despercebidos. Confira a data, os números e as unidades antes de salvar.
 
 O aplicativo público continua usando a origem Samsung Health no Health Connect. A [integração direta](SAMSUNG-DIRETO.md) foi avaliada com dados sintéticos, testes de seleção da fonte e revisão da API documentada. O AAR licenciado não foi compilado nesse ensaio. O Galaxy Watch físico, a publicação de medidas reais, as permissões da One UI e o comportamento do aparelho em repouso seguem no [roteiro de aceite](https://github.com/thiagojosetj/flamingo-android/issues/16).
 
