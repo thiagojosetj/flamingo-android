@@ -1,4 +1,4 @@
-#requires -Version 7.0
+#requires -Version 7.4
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $Directory,
@@ -46,20 +46,27 @@ $info | Set-Content -LiteralPath $notes -Encoding utf8NoBOM
 if (-not $Publish) { return }
 
 $previous = gh api "repos/$repo/releases/latest" | ConvertFrom-Json
+$matching = @(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq '.[].ref')
+$tagCommit = if ("refs/tags/$tag" -cin $matching) { gh api "repos/$repo/commits/$tag" --jq .sha } else { '' }
 $head = gh api "repos/$repo/commits/main" --jq .sha
-$ready = & "$PSScriptRoot/Get-FlamingoPublication.ps1" -Version $Version -Code $Code -Previous $previous -Revision $env:GITHUB_SHA -Head $head
+$ready = & "$PSScriptRoot/Get-FlamingoPublication.ps1" -Version $Version -Code $Code -Previous $previous -Revision $env:GITHUB_SHA -Head $head -TagCommit $tagCommit
 if ($env:GITHUB_SHA -cne $head) {
     Write-Output 'A main já avançou. A execução mais recente cuidará da publicação.'
     return
 }
 if ($ready) {
-    # Nunca aceitar uma tag alheia ou substituir uma release já publicada.
-    $matching = @(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq '.[].ref')
-    if ("refs/tags/$tag" -cin $matching) { throw 'Tag já existente. Confira a origem antes de prosseguir.' }
+    # Reserve a ref de forma atômica. Uma repetição só pode usar a mesma revisão.
+    if (-not $tagCommit) {
+        gh api --method POST "repos/$repo/git/refs" -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA" --silent
+    }
+    if ((gh api "repos/$repo/commits/$tag" --jq .sha) -cne $env:GITHUB_SHA) { throw 'A tag não aponta para o APK verificado.' }
     $compare = "$repoUrl/compare/$($previous.tag_name)...$tag"
     "[$($previous.tag_name) → $tag]($compare) · [Testes e assinatura]($repoUrl/actions/runs/$env:GITHUB_RUN_ID)" |
         Add-Content -LiteralPath $notes -Encoding utf8NoBOM
-    gh release create $tag $apk $sums --repo $repo --target $env:GITHUB_SHA --title "Flamingo $Version" --notes-file $notes --latest
+    gh release create $tag $apk $sums --repo $repo --verify-tag --title "Flamingo $Version" --notes-file $notes --latest
+}
+if ((gh api "repos/$repo/commits/$tag" --jq .sha) -cne $env:GITHUB_SHA) {
+    throw 'A tag publicada aponta para outra revisão.'
 }
 
 # Valida o endereço fixo do QR code sem enviar o token para o download.

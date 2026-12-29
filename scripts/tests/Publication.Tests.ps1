@@ -7,9 +7,9 @@ $first = @{ tag_name = 'v1.0.0'; target_commitish = 'main' }
 $next = @{ tag_name = 'v1.1.0'; body = '<!-- flamingo:version-code=2 -->'; target_commitish = $revision }
 $muchLater = @{ tag_name = 'v1.1.9'; body = '<!-- flamingo:version-code=11 -->'; target_commitish = $old }
 
-function Confirm-FlamingoDecision($Previous, $Version, $Code, $Decision, $Head = $revision) {
+function Confirm-FlamingoDecision($Previous, $Version, $Code, $Decision, $Head = $revision, $TagCommit = '') {
     try {
-        $actual = & $policy -Previous $Previous -Version $Version -Code $Code -Head $Head -Revision $revision
+        $actual = & $policy -Previous $Previous -Version $Version -Code $Code -Head $Head -Revision $revision -TagCommit $TagCommit
     } catch {
         if ($Decision -eq 'reject' -and $_.Exception.Message.StartsWith('Distribuição recusada')) { return }
         throw
@@ -20,7 +20,11 @@ function Confirm-FlamingoDecision($Previous, $Version, $Code, $Decision, $Head =
 }
 Confirm-FlamingoDecision $first '1.1.0' 2 'release'
 Confirm-FlamingoDecision $first '1.1.0' 2 'skip' $old
-Confirm-FlamingoDecision $next '1.1.0' 2 'skip'
+Confirm-FlamingoDecision $next '1.1.0' 2 'skip' -TagCommit $revision
+Confirm-FlamingoDecision $next '1.1.0' 2 'reject' -TagCommit $old
+Confirm-FlamingoDecision $next '1.1.0' 2 'reject'
+Confirm-FlamingoDecision $first '1.1.0' 2 'reject' -TagCommit $old
+Confirm-FlamingoDecision $first '1.1.0' 2 'release' -TagCommit $revision
 Confirm-FlamingoDecision $next '1.1.1' 3 'release'
 Confirm-FlamingoDecision $muchLater '1.1.10' 12 'release'
 Confirm-FlamingoDecision $muchLater '1.1.10' 10 'reject'

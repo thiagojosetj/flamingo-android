@@ -1,4 +1,4 @@
-#requires -Version 7.0
+#requires -Version 7.4
 # Histórico descartável. Nenhuma alteração no checkout que executa o teste.
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true

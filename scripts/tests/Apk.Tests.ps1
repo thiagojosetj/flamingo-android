@@ -18,7 +18,8 @@ function Confirm-FlamingoApkRejected([string] $Name, [int] $Number, [string] $Me
     throw "Um APK com versão divergente foi aceito ($Name, $Number)."
 }
 & $test -Apk $Apk -ExpectedVersion $Version -Unsigned:$Unsigned | Out-Null
-Confirm-FlamingoApkRejected $Version ($Code + 1) 'Código de versão divergente'
+$otherCode = if ($Code -lt 2100000000) { $Code + 1 } else { $Code - 1 }
+Confirm-FlamingoApkRejected $Version $otherCode 'Código de versão divergente'
 Confirm-FlamingoApkRejected $(if ($Version -eq '0.0.0') { '0.0.1' } else { '0.0.0' }) $Code 'Versão divergente'
 & $test -Apk $Apk -ExpectedVersion $Version -ExpectedCode $Code -Unsigned:$Unsigned | Out-Null
 Write-Output 'OK • Apenas o nome e o código reais do APK foram aceitos.'

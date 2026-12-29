@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string] $Revision,
     [Parameter(Mandatory)][string] $Version,
     [Parameter(Mandatory)][int] $Code,
-    [Parameter(Mandatory)][object] $Previous
+    [Parameter(Mandatory)][object] $Previous,
+    [string] $TagCommit
 )
 $ErrorActionPreference = 'Stop'
 if ($Head -cnotmatch '^[0-9a-f]{40}$' -or $Revision -cnotmatch '^[0-9a-f]{40}$') {
@@ -26,7 +27,10 @@ if ($Previous.tag_name -ceq 'v1.0.0') {
 } else {
     throw 'Distribuição recusada. O código da versão publicada não foi encontrado.'
 }
-if ($Previous.tag_name -ceq "v$Version" -and $Previous.target_commitish -ceq $Revision -and $lastCode -eq $Code) {
+if ($TagCommit -and $TagCommit -cne $Revision) {
+    throw 'Distribuição recusada. A tag já aponta para outra revisão.'
+}
+if ($Previous.tag_name -ceq "v$Version" -and $TagCommit -ceq $Revision -and $lastCode -eq $Code) {
     return $false
 }
 if ([version] $Version -le [version] $Previous.tag_name.Substring(1) -or $Code -le $lastCode) {
