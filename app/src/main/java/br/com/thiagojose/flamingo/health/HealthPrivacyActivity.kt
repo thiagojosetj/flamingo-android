@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +18,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import br.com.thiagojose.flamingo.ui.Brand
+import br.com.thiagojose.flamingo.ui.FlamingoTheme
 
 /** Exported for Health Connect. This screen never reads data or requests permissions. */
 class HealthPrivacyActivity : ComponentActivity() {
@@ -35,22 +33,7 @@ class HealthPrivacyActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val scheme = if (isSystemInDarkTheme()) {
-                darkColorScheme(
-                    primary = Color(0xFFFFB0C6),
-                    onPrimary = Color(0xFF241E2A),
-                    surface = Color(0xFF241E2A),
-                    onSurface = Color(0xFFFCF7F4),
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFFB32452),
-                    onPrimary = Color.White,
-                    surface = Color(0xFFFCF7F4),
-                    onSurface = Color(0xFF241E2A),
-                )
-            }
-            MaterialTheme(colorScheme = scheme) {
+            FlamingoTheme {
                 HealthPrivacy(onClose = { finish() })
             }
         }
@@ -68,11 +51,7 @@ private fun HealthPrivacy(onClose: () -> Unit) {
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                Text(
-                    "Flamingo  /  Privacidade",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Brand()
                 Text(
                     "Como usamos suas medidas",
                     style = MaterialTheme.typography.headlineLarge,
