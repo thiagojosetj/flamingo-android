@@ -2,13 +2,14 @@
 
 | Campo | Registro |
 | --- | --- |
-| Objetivo | Diário corporal Android em português com registro matinal, comparação por datas, altura e IMC, composição, integração Samsung e avisos diários. Distribuição por APK assinado. |
-| Referência | 29/12/2026. Código do app em [`7dacfff`](https://github.com/thiagojosetj/flamingo-android/commit/7dacfffdc02390044addfc150df4b85029d9afc4) na `main`. A [release v1.0.0](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.0.0) identifica a revisão de distribuição. |
-| Entrega | Os módulos `:core` e `:app` e os scripts de verificação, assinatura e instalação estão documentados no [README](../README.md) e no [guia de release](RELEASE.md). |
-| Evidência | [Validação](VALIDACAO.md) com 100 testes JVM, 40 instrumentados em dois sistemas, lint, R8, verificação do pacote e fluxos manuais em emulador. Consulte o [CI da main](https://github.com/thiagojosetj/flamingo-android/actions/workflows/android.yml?query=branch%3Amain). |
-| Pendência externa | [#16](https://github.com/thiagojosetj/flamingo-android/issues/16) acompanha o aceite físico na One UI e o compartilhamento real do Galaxy Watch. APK independente, sem publicação em loja. Não houve teste com dispositivo físico. |
-| Retomada | Com um aparelho de teste disponível, conferir os passos da #16. Registrar somente resultados e versões. Se houver falha reproduzível, vinculá-la a uma issue e validar a correção em um PR antes de integrar. |
+| Objetivo | Diário corporal Android para registro matinal, comparação por data, altura, IMC, composição, integração com Galaxy Watch e lembretes locais. |
+| Distribuição | Série 1.1. Consulte a [última versão publicada](https://github.com/thiagojosetj/flamingo-android/releases/latest), o [workflow da main](https://github.com/thiagojosetj/flamingo-android/actions/workflows/android.yml?query=branch%3Amain) e o [guia de instalação](INSTALACAO.md). A tag da release identifica a revisão exata do APK. |
+| Samsung Health | O APK público sincroniza ao abrir pelo [Health Connect](SAMSUNG.md). O [leitor por imagem e texto](LEITURA.md) completa campos que a Samsung não expõe por esse canal. As capturas são processadas no celular. |
+| Atualizações | A [atualização do próprio APK](ATUALIZACOES.md) requer consentimento, autorização do sistema e uma versão pública compatível. A verificação ao abrir e o download manual continuam independentes. |
+| Rastreabilidade | [Marco 1.1](https://github.com/thiagojosetj/flamingo-android/milestone/2), [integração direta](https://github.com/thiagojosetj/flamingo-android/issues/19), [leitor local](https://github.com/thiagojosetj/flamingo-android/issues/20), [consulta de versões](https://github.com/thiagojosetj/flamingo-android/issues/21), [distribuição](https://github.com/thiagojosetj/flamingo-android/issues/22) e [instalação automática](https://github.com/thiagojosetj/flamingo-android/issues/28). |
+| Validação | Confira a CI da tag, os relatórios anexados aos PRs e o [histórico de validação](VALIDACAO.md). O guia de [release](RELEASE.md) inclui os testes locais de assinatura e das regras de atualização. |
+| Dependências externas | A [variante com SDK direto](SAMSUNG-DIRETO.md) precisa do AAR licenciado e de autorização da Samsung para distribuição. O [aceite físico no Galaxy S24+ e Galaxy Watch](https://github.com/thiagojosetj/flamingo-android/issues/16) continua separado dos testes em emulador. |
 
 ## Prompt para o próximo chat
 
-> Retome o Flamingo no repositório thiagojosetj/flamingo-android. Leia as instruções locais e docs/ESTADO.md. Confira o Git, a release mais recente e a issue #16. Se o Galaxy estiver disponível para teste, valide instalação, permissões, campos do Health Connect e avisos em repouso. Preserve o diário pessoal e registre evidências sem dados de saúde.
+> Retome o Flamingo em thiagojosetj/flamingo-android. Confira as instruções locais, docs/ESTADO.md, a main, a CI e a última release. Consulte #16 e #19. Com um Galaxy autorizado, valide a atualização sem desinstalar e compare as permissões, o horário e os campos da medição do relógio. Se houver SDK licenciado e credenciamento, valide o adaptador conforme docs/SAMSUNG-DIRETO.md, preservando o diário e mantendo a biblioteca fora do Git. Registre somente versões e resultados sem dados pessoais. Vincule eventuais correções a issues e PRs revisados.

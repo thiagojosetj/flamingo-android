@@ -14,8 +14,9 @@ dia, use a exclusão do registro.
 
 | Origem do valor recebido | O que pode alterar |
 | --- | --- |
-| Edição manual | Apenas os campos que a pessoa editou. |
-| Samsung Health via Health Connect | Valores importados de qualquer origem e campos vazios. Preserva edições manuais. |
+| Edição manual ou leitura de captura e texto confirmada no editor | Apenas os campos que a pessoa editou. |
+| Samsung Health via Health Connect | Campos vazios, backups, CSV e valores do Health Connect. Preserva edições manuais e leituras diretas. |
+| Samsung Health via SDK em compilação autorizada | Campos vazios e valores importados. Preserva edições manuais. |
 | CSV do Samsung Health | Valores de um CSV anterior, valores de backup e campos vazios. |
 | Backup do Flamingo | Apenas campos vazios, mesmo quando o valor existente veio de outro backup. |
 
