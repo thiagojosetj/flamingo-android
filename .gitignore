@@ -1,0 +1,41 @@
+# Gradle, Android e Kotlin
+.gradle/
+.kotlin/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.apks
+*.idsig
+*.hprof
+
+# IDE e ferramentas locais
+.idea/
+*.iml
+.vscode/
+.local/
+.DS_Store
+Thumbs.db
+
+# Credenciais, certificados privados e variáveis locais
+.env
+.env.*
+*.jks
+*.p12
+*.keystore
+key.properties
+keystore.properties
+signing.properties
+*.pem
+*.key
+
+# Medições e exportações ficam fora do repositório
+*.csv
+*.db
+*.db-*
+*.sqlite
+*.zip
+*.log
