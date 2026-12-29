@@ -31,10 +31,15 @@ jobs:
       - name: Instalar a plataforma Android
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Verificar regras, testes Android locais, lint e empacotamento
         run: ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
+      - name: Compilar a distribuição com R8
+        run: ./gradlew :app:assembleRelease --max-workers=2 --stacktrace
+      - name: Conferir o pacote, o alinhamento e as permissões da distribuição
+        shell: pwsh
+        run: ./scripts/Test-FlamingoApk.ps1 -Apk app/build/outputs/apk/release/app-release-unsigned.apk -Unsigned
       - name: Guardar relatórios
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -70,7 +75,7 @@ jobs:
           cache-read-only: true
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Liberar o dispositivo KVM do runner
         run: sudo chown "$USER" /dev/kvm
