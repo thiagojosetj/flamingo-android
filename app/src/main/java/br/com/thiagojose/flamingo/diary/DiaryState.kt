@@ -14,6 +14,14 @@ import java.time.LocalDate
 
 enum class Task { OPEN, SAVE, DELETE, READ, FILE, EXPORT, APPLY, ERASE }
 
+internal enum class CaptureAction { WAIT, OPEN, REJECT }
+
+internal fun DiaryState.captureAction() = when {
+    loadFailed || editor != null || preview != null || (busy && task != Task.OPEN) -> CaptureAction.REJECT
+    !ready || !profile.started || task == Task.OPEN -> CaptureAction.WAIT
+    else -> CaptureAction.OPEN
+}
+
 internal fun SamsungRoute.importOrigin(automatic: Boolean): Origin = when (this) {
     SamsungRoute.DIRECT -> if (automatic) Origin.SAMSUNG_DIRECT_AUTO else Origin.SAMSUNG_DIRECT
     SamsungRoute.HEALTH_CONNECT -> if (automatic) Origin.SAMSUNG_AUTO else Origin.SAMSUNG
