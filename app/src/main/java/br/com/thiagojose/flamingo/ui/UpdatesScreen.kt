@@ -120,7 +120,9 @@ private fun AutomaticInstallation(
                     R.drawable.ic_settings_2, secondary = true, onClick = onAuthorize,
                 )
             }
-            if (state.authorized || state.status == AutoStatus.NEEDS_CONFIRMATION) {
+            if (state.authorized || state.status == AutoStatus.NEEDS_CONFIRMATION ||
+                state.status == AutoStatus.INSTALL_FAILED
+            ) {
                 val version = state.version?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                 val description = when (state.status) {
                     AutoStatus.IDLE -> "Aguardando o celular ficar ocioso em uma rede não tarifada."
@@ -129,6 +131,8 @@ private fun AutomaticInstallation(
                     AutoStatus.INSTALLING -> "Instalando a atualização$version…"
                     AutoStatus.NEEDS_CONFIRMATION ->
                         "O Android pediu confirmação. Toque em “Verificar agora” e depois em “Baixar APK” para atualizar manualmente."
+                    AutoStatus.INSTALL_FAILED ->
+                        "Instalação interrompida ou recusada. Confira os avisos do Android e tente atualizar manualmente se o aparelho permitir."
                     AutoStatus.FAILED -> "Não foi possível concluir a atualização. Você pode tentar manualmente."
                 }
                 Caption(

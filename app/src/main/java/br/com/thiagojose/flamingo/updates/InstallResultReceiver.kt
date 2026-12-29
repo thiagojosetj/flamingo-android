@@ -11,6 +11,12 @@ import androidx.core.net.toUri
 
 private const val ACTION = "br.com.thiagojose.flamingo.UPDATE_RESULT"
 
+internal fun installResult(status: Int): AutoStatus = when (status) {
+    PackageInstaller.STATUS_SUCCESS -> AutoStatus.CURRENT
+    PackageInstaller.STATUS_PENDING_USER_ACTION -> AutoStatus.NEEDS_CONFIRMATION
+    else -> AutoStatus.INSTALL_FAILED
+}
+
 @RequiresApi(31)
 internal fun installCallback(context: Context, attempt: String): PendingIntent {
     val result = Intent(context, InstallResultReceiver::class.java)
@@ -28,11 +34,8 @@ class InstallResultReceiver : BroadcastReceiver() {
             ACTION -> {
                 if (Build.VERSION.SDK_INT < 31) return
                 val attempt = intent.data?.lastPathSegment ?: return
-                val result = when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-                    PackageInstaller.STATUS_SUCCESS -> AutoStatus.CURRENT
-                    PackageInstaller.STATUS_PENDING_USER_ACTION -> AutoStatus.NEEDS_CONFIRMATION
-                    else -> AutoStatus.FAILED
-                }
+                val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+                val result = installResult(status)
                 // Never open the confirmation activity in the background or repeat the same download.
                 val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
                 updates.received(attempt, id, result)
