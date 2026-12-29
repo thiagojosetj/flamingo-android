@@ -6,9 +6,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.data.DiaryStore
-import br.com.thiagojose.flamingo.data.Origin
+import br.com.thiagojose.flamingo.health.DirectAccess
 import br.com.thiagojose.flamingo.health.HealthAvailability
+import br.com.thiagojose.flamingo.health.SamsungDirect
 import br.com.thiagojose.flamingo.health.SamsungHealth
+import br.com.thiagojose.flamingo.health.SamsungRoute
+import br.com.thiagojose.flamingo.health.directAccess
+import br.com.thiagojose.flamingo.health.readSamsungSource
+import br.com.thiagojose.flamingo.health.samsungAdapter
 import br.com.thiagojose.flamingo.reminders.Reminder
 import br.com.thiagojose.flamingo.reminders.ReminderKind
 import br.com.thiagojose.flamingo.reminders.ReminderScheduler
@@ -19,7 +24,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -27,12 +34,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
+internal suspend fun checkHealthAccess(sdk: SamsungDirect?, connect: suspend () -> Access): Access = coroutineScope {
+    val direct = async { sdk.directAccess() }
+    val healthConnect = try {
+        withTimeout(15_000) { connect() }
+    } catch (_: TimeoutCancellationException) {
+        Access(error = "O Health Connect demorou para responder. Tente novamente.")
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        Access(error = "Não foi possível verificar o Health Connect.")
+    }
+    healthConnect.copy(direct = direct.await())
+}
+
 class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     private val store = DiaryStore(app)
     private val preferences = ProfilePreferences(app)
     private val files = DiaryFiles(app.contentResolver)
     private val scheduler = ReminderScheduler(app)
     private val health = SamsungHealth(app)
+    private val samsung = samsungAdapter(app)
 
     // Uma única fila de IO impede que uma escrita cancelada ultrapasse a limpeza do diário.
     private val io = Dispatchers.IO.limitedParallelism(1)
@@ -42,6 +64,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     val state = mutable.asStateFlow()
     val messages = notices.receiveAsFlow()
     val healthPermissions get() = health.permissions
+    internal val requestSamsungRead get() = samsung?.request
 
     private var foreground = false
     private var accessJob: Job? = null
@@ -104,7 +127,6 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
-                if (task == Task.READ) change { copy(access = Access(status = access.status)) }
                 failure(task)
             } catch (_: Exception) {
                 // Erros de arquivos e provedores podem incluir linhas, caminhos ou identificadores.
@@ -129,13 +151,18 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         val text = when (task) {
             Task.FILE -> "Arquivo incompatível ou inacessível. Confira o tipo de CSV e as datas."
             Task.EXPORT -> "Não foi possível salvar o arquivo. Confira o destino e o espaço disponível."
-            Task.READ -> "Não foi possível consultar o Health Connect. Confira as permissões e tente novamente."
+            Task.READ -> "Não foi possível consultar as medidas. Confira as permissões e tente novamente."
             Task.APPLY -> "A importação falhou. Confira os dados e tente novamente."
             Task.SAVE -> "Confira a data e os valores da medição e tente salvar novamente."
             Task.DELETE, Task.ERASE -> "Não foi possível apagar os dados. Tente novamente."
             Task.OPEN -> return
         }
-        if (task == Task.READ) change { copy(access = access.copy(error = text)) }
+        if (task == Task.READ) {
+            change {
+                copy(access = Access(access.status, error = text, direct = samsung?.let { DirectAccess.UNAVAILABLE }))
+            }
+            if (foreground) checkAccess()
+        }
         message(text)
     }
 
@@ -240,22 +267,14 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     fun checkAccess(automatic: Boolean = false) {
         accessJob?.cancel()
         accessJob = viewModelScope.launch {
-            val access = try {
-                withTimeout(15_000) {
-                    withContext(Dispatchers.IO) {
-                        val status = health.availability()
-                        val fields = if (status == HealthAvailability.AVAILABLE) {
-                            health.allowedFields(health.grantedPermissions())
-                        } else emptySet()
-                        Access(status, fields)
-                    }
+            val access = withContext(Dispatchers.IO) {
+                checkHealthAccess(samsung) {
+                    val status = health.availability()
+                    val fields = if (status == HealthAvailability.AVAILABLE) {
+                        health.allowedFields(health.grantedPermissions())
+                    } else emptySet()
+                    Access(status, fields)
                 }
-            } catch (_: TimeoutCancellationException) {
-                Access(error = "O Health Connect demorou para responder. Tente novamente.")
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                Access(error = "Não foi possível verificar o Health Connect.")
             }
             change { copy(access = access) }
             if (automatic && current.profile.automaticRead && access.connected &&
@@ -273,23 +292,26 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     fun readSamsung(automatic: Boolean = false) {
         if (!foreground) return
         run(Task.READ) {
-            val result = withTimeout(30_000) { withContext(io) { health.read() } }
+            val result = withTimeout(30_000) {
+                withContext(io) { readSamsungSource(samsung, health::read) }
+            }
             if (!foreground) return@run
             val readings = result.records
-            change { copy(access = Access(HealthAvailability.AVAILABLE, result.fields)) }
+            val origin = result.route.importOrigin(automatic)
+            change { copy(access = access.afterRead(result)) }
             if (automatic) {
                 if (!current.profile.automaticRead || current.editor != null) return@run
                 // Ao sair do app, cancele apenas consultas ao provedor. Se a gravação começou,
                 // deixe o SQLite concluir e atualize o estado e a dispensa da pesagem do dia.
                 change { copy(task = Task.APPLY) }
-                val report = withContext(io) { store.importRecords(readings, Origin.SAMSUNG_AUTO) }
+                val report = withContext(io) { store.importRecords(readings, origin) }
                 if (report.inserted + report.updated > 0) reload()
                 if (report.rejected > 0) message("Algumas medidas da Samsung eram incompatíveis com o diário.")
             } else {
-                stage(ImportBatch(readings, Origin.SAMSUNG))
+                stage(ImportBatch(readings, origin), result.route)
             }
             updateProfile(current.profile.copy(lastReadMillis = System.currentTimeMillis()))
-            change { copy(access = access.copy(error = null)) }
+            change { copy(access = access.copy(error = null), lastReadVia = result.route) }
         }
     }
 
@@ -313,12 +335,14 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         message("Cópia CSV salva no destino escolhido.")
     }
 
-    private suspend fun stage(batch: ImportBatch) {
+    private suspend fun stage(batch: ImportBatch, route: SamsungRoute? = null) {
         if (batch.records.isEmpty()) {
             message(
-                if (batch.origin == Origin.SAMSUNG) {
-                    "Sem dados nos últimos 30 dias. Confira se o Samsung Health está compartilhando as medições."
-                } else "Nenhuma medição válida no arquivo.",
+                when (route) {
+                    SamsungRoute.DIRECT -> "O Samsung Health não retornou medições válidas nos últimos 30 dias."
+                    SamsungRoute.HEALTH_CONNECT -> "Sem dados nos últimos 30 dias. Confira o envio ao Health Connect."
+                    null -> "Nenhuma medição válida no arquivo."
+                },
             )
             return
         }
@@ -326,7 +350,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         pending = batch
         val preview = ImportPreview(
             batch.origin, report, batch.records.minOf { it.date }, batch.records.maxOf { it.date },
-            batch.skipped, batch.duplicates, batch.invalidFields,
+            batch.skipped, batch.duplicates, batch.invalidFields, route,
         )
         change { copy(preview = preview) }
     }

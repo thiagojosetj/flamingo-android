@@ -37,11 +37,19 @@ import br.com.thiagojose.flamingo.diary.DiaryState
 import br.com.thiagojose.flamingo.diary.FileKind
 import br.com.thiagojose.flamingo.diary.ImportPreview
 import br.com.thiagojose.flamingo.diary.Task
+import br.com.thiagojose.flamingo.health.DirectAccess
 import br.com.thiagojose.flamingo.health.HealthAvailability
+import br.com.thiagojose.flamingo.health.SamsungRoute
 import java.time.Instant
 import java.time.ZoneId
 
 private val healthFields = listOf(Field.WEIGHT_KG, Field.FAT_PERCENT, Field.WATER_KG, Field.LEAN_KG)
+
+private val SamsungRoute.label: String
+    get() = when (this) {
+        SamsungRoute.DIRECT -> "Samsung Health · leitura direta"
+        SamsungRoute.HEALTH_CONNECT -> "Samsung Health · Health Connect"
+    }
 
 @Composable
 internal fun HealthScreen(
@@ -51,32 +59,63 @@ internal fun HealthScreen(
     onAutomatic: (Boolean) -> Unit,
     onRetry: () -> Unit,
     actions: PlatformActions,
+    onReadToday: () -> Unit,
     onBack: () -> Unit,
 ) {
     val access = state.access
-    val unavailable = access.status == HealthAvailability.UNAVAILABLE
+    val unavailable = !access.directGranted && access.status == HealthAvailability.UNAVAILABLE
     val chooseCsv = {
         if (!state.busy) actions.choose(FileKind.SAMSUNG)
         else onMessage("Aguarde a operação em andamento.")
     }
     Page {
         PageTitle("Samsung Health", onBack = onBack)
+        if (access.direct != null && !access.directGranted) {
+            Panel {
+                Text("Leitura direta", style = fonts.titleLarge)
+                if (access.direct == DirectAccess.REQUESTABLE) {
+                    Caption(
+                        "Autorize a leitura de composição corporal dos últimos 30 dias, incluindo peso, gordura, " +
+                            "músculo esquelético, água e massa magra, quando disponíveis.",
+                    )
+                    if (state.profile.automaticRead) {
+                        Caption("A sincronização ao abrir vai dar preferência à leitura direta.")
+                    }
+                    Action(
+                        "Autorizar leitura direta", icon = R.drawable.ic_watch,
+                        enabled = !state.busy && actions.requestDirect != null,
+                    ) { actions.requestDirect?.invoke() }
+                } else {
+                    Caption(
+                        "A leitura direta está indisponível. Confira se o Samsung Health está atualizado e configurado. " +
+                            "Além da sua permissão, o Flamingo precisa de autorização da Samsung para o app e sua assinatura digital.",
+                    )
+                    Action("Verificar leitura direta", secondary = true, enabled = !state.busy, onClick = onRetry)
+                }
+            }
+        }
         Panel(gap = 14.dp) {
             ConnectionStatus(access)
-            access.error?.let {
+            access.error?.takeUnless { access.directGranted }?.let {
                 Text(
                     it, color = palette.error, style = fonts.bodyMedium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            when (access.status) {
-                HealthAvailability.AVAILABLE -> if (access.connected) {
+            if (access.directGranted) {
+                Caption(
+                    "O Flamingo lê o peso e a composição dos últimos 30 dias no Samsung Health. " +
+                        "O músculo esquelético aparece se a medição incluir esse dado. A água usa cerca de 1 kg por litro.",
+                )
+                if (access.connectGranted) {
+                    Caption("Se a leitura direta falhar, o Flamingo usará os dados autorizados no Health Connect.")
+                }
+                Synchronize(state, onRead)
+            } else when (access.status) {
+                HealthAvailability.AVAILABLE -> if (access.connectGranted) {
                     PermissionSummary(access.granted)
                     Caption("O Flamingo lê os dados que o Samsung Health compartilhou nos últimos 30 dias.")
-                    Action(
-                        if (state.task == Task.READ) "Consultando…" else "Sincronizar agora",
-                        icon = R.drawable.ic_refresh_cw, enabled = !state.busy,
-                    ) { onRead() }
+                    Synchronize(state, onRead)
                 } else {
                     Caption(
                         "Você escolhe quais dados dos últimos 30 dias liberar. " +
@@ -95,7 +134,7 @@ internal fun HealthScreen(
                     )
                 }
                 HealthAvailability.UNAVAILABLE -> {
-                    Caption("Neste aparelho você pode importar o arquivo de peso da Samsung ou registrar as medidas à mão.")
+                    Caption("Você pode ler uma captura, importar um arquivo da Samsung ou preencher o registro à mão.")
                     Action(
                         "Importar CSV da Samsung", icon = R.drawable.ic_file_spreadsheet,
                         enabled = !state.busy, onClick = chooseCsv,
@@ -112,8 +151,9 @@ internal fun HealthScreen(
             state.profile.lastReadMillis?.let {
                 val time = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
                 val day = time.toLocalDate().relativeTo(state.today)
+                val source = state.lastReadVia?.takeIf { access.direct != null }?.let { " · ${it.label}" }.orEmpty()
                 Text(
-                    "Última consulta · $day às ${time.toLocalTime().clock()}",
+                    "Última consulta · $day às ${time.toLocalTime().clock()}$source",
                     style = fonts.bodySmall, color = palette.onSurfaceVariant,
                 )
             }
@@ -127,16 +167,25 @@ internal fun HealthScreen(
             if (access.status == HealthAvailability.AVAILABLE) {
                 Item(
                     R.drawable.ic_settings_2, "Gerenciar permissões",
-                    "Escolha o que o Flamingo pode ler.", tint = palette.tertiary,
+                    "Escolha o que o Flamingo pode ler no Health Connect.", tint = palette.tertiary,
                     onClick = actions.healthSettings,
                 )
                 Rule(70.dp)
             }
             Item(
                 R.drawable.ic_heart_pulse, "Abrir Samsung Health",
-                if (unavailable) "Confira as medidas do seu Galaxy Watch."
-                else "Em Configurações › Health Connect, permita gravar as medidas do relógio.",
+                when {
+                    access.directGranted -> "Para revogar a leitura direta, vá a Configurações › Apps › Flamingo."
+                    unavailable -> "Confira as medidas do seu Galaxy Watch."
+                    else -> "Em Configurações › Health Connect, permita gravar as medidas do relógio."
+                },
                 tint = palette.secondary, onClick = actions.samsung,
+            )
+            Rule(70.dp)
+            Item(
+                R.drawable.ic_upload, "Ler medidas de hoje",
+                "Use uma captura ou cole o texto da composição corporal. Confira os valores antes de salvar.",
+                tint = palette.tertiary, enabled = !state.busy, onClick = onReadToday,
             )
             if (!unavailable) {
                 Rule(70.dp)
@@ -146,20 +195,30 @@ internal fun HealthScreen(
                 )
             }
         }
-        if (unavailable) {
+        if (access.directGranted) {
+            Caption("Revogar o acesso mantém as cópias importadas. Apague os registros no diário se desejar removê-los.")
+        } else if (unavailable) {
             Caption("No Samsung Health, vá a Configurações › Baixar dados pessoais e selecione o CSV de peso no Flamingo.")
         } else {
             Caption(
-                "Para músculo esquelético, use o CSV ou a entrada manual. " +
-                    "Água e massa magra só aparecem se forem compartilhadas.",
+                "O Health Connect não fornece músculo esquelético. Use “Ler medidas de hoje” para completar o registro. " +
+                    "Água e massa magra dependem do que o Samsung Health compartilha.",
             )
         }
     }
 }
 
 @Composable
+private fun Synchronize(state: DiaryState, onRead: () -> Unit) {
+    Action(
+        if (state.task == Task.READ) "Consultando…" else "Sincronizar agora",
+        icon = R.drawable.ic_refresh_cw, enabled = !state.busy, onClick = onRead,
+    )
+}
+
+@Composable
 private fun ConnectionStatus(access: Access) {
-    val status = when (access.status) {
+    val status = if (access.directGranted) "Leitura direta autorizada" else when (access.status) {
         HealthAvailability.AVAILABLE -> when {
             !access.connected -> "Sem acesso"
             access.granted.containsAll(healthFields) -> "Leitura autorizada"
@@ -176,7 +235,7 @@ private fun ConnectionStatus(access: Access) {
     ) {
         Badge(R.drawable.ic_watch, color, 48.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Health Connect", style = fonts.titleLarge)
+            Text(if (access.directGranted) "Composição corporal" else "Health Connect", style = fonts.titleLarge)
             Text(status, style = fonts.labelMedium, color = color)
         }
     }
@@ -255,7 +314,7 @@ internal fun PreviewDialog(
                     style = fonts.headlineSmall, modifier = Modifier.semantics { heading() },
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(preview.origin.title, style = fonts.titleMedium, color = palette.primary)
+                    Text(preview.readVia?.label ?: preview.origin.title, style = fonts.titleMedium, color = palette.primary)
                     Caption(period)
                 }
                 Rule()
@@ -271,7 +330,7 @@ internal fun PreviewDialog(
                     Caption(
                         when (preview.origin) {
                             Origin.BACKUP -> "A cópia só preenche campos vazios."
-                            Origin.SAMSUNG_CSV -> "Dados manuais e do Health Connect serão preservados."
+                            Origin.SAMSUNG_CSV -> "Dados manuais e sincronizados serão preservados."
                             else -> "Os dados que você registrou à mão serão preservados."
                         } + if (report.inserted > 0) " Dias excluídos podem voltar." else "",
                     )

@@ -33,9 +33,23 @@ class HealthContractTest {
     }
 
     @Test
-    fun noInternetWriteOrPrivilegedLaunchPermissionsAreRequested() {
+    fun optionalReleaseChecksNeedInternetWithoutInstallationStorageOrHealthWriteAccess() {
         val requested = declaredPermissions()
-        assertFalse(Manifest.permission.INTERNET in requested)
+        // GitHubRequestTest separately checks the destination and headers of the optional GET.
+        val nonHealth = requested.filterNot { it.startsWith("android.permission.health.") }.toSet()
+        assertEquals(
+            setOf(
+                Manifest.permission.INTERNET,
+                Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.RECEIVE_BOOT_COMPLETED,
+                "${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            ),
+            nonHealth,
+        )
+        assertFalse(Manifest.permission.REQUEST_INSTALL_PACKAGES in requested)
+        assertFalse(Manifest.permission.INSTALL_PACKAGES in requested)
+        assertFalse(Manifest.permission.MANAGE_EXTERNAL_STORAGE in requested)
+        assertFalse(Manifest.permission.QUERY_ALL_PACKAGES in requested)
         assertFalse(requested.any { it.startsWith("android.permission.health.WRITE_") })
         assertFalse(requested.any { it.startsWith("android.permission.WRITE_") })
         assertFalse("android.permission.START_VIEW_PERMISSION_USAGE" in requested)

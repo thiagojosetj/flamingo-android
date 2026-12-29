@@ -112,12 +112,14 @@ internal fun Confirm(
 }
 
 @Composable
-internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: MeasurementDraft) {
+internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: MeasurementDraft, startWithReader: Boolean) {
+    // Changing the date inside the editor must not reopen a dismissed reader.
+    var reading by rememberSaveable { mutableStateOf(startWithReader) }
     key(draft.date) {
         var calendar by rememberSaveable { mutableStateOf(false) }
         val focus = LocalFocusManager.current
         val result = remember(draft) { draft.validate() }
-        var expanded by rememberSaveable { mutableStateOf(false) }
+        var expanded by rememberSaveable { mutableStateOf(reading) }
         var showErrors by remember { mutableStateOf(false) }
         var delete by remember { mutableStateOf(false) }
         var discard by remember { mutableStateOf(false) }
@@ -164,7 +166,7 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                         WeightInput(
                             draft.text[Field.WEIGHT_KG].orEmpty(),
                             if (showErrors) result.errors[Field.WEIGHT_KG] else null,
-                            autofocus = !exists,
+                            autofocus = !exists && !reading,
                             enabled = !state.busy,
                             onDone = ::save,
                         ) { model.enter(Field.WEIGHT_KG, it) }
@@ -190,6 +192,14 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
+                                Action(
+                                    "Ler medidas", Modifier.testTag("composition_read"), R.drawable.ic_watch,
+                                    secondary = true, enabled = !state.busy,
+                                ) {
+                                    focus.clearFocus()
+                                    reading = true
+                                }
+                                Caption("Use uma captura ou o texto do Samsung Health para completar os campos vazios.")
                                 for (field in listOf(Field.FAT_PERCENT, Field.MUSCLE_KG, Field.WATER_KG, Field.LEAN_KG)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         DecimalField(
@@ -227,6 +237,17 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                 }
             }
         }
+        if (reading) CompositionReader(
+            draft = draft,
+            onApply = { values ->
+                if (!state.busy) {
+                    values.forEach { (field, text) -> model.enter(field, text) }
+                    reading = false
+                }
+            },
+            onDismiss = { reading = false },
+            sourcePicker = { onText -> ScreenshotPicker(onText) },
+        )
         if (calendar) DiaryCalendar(draft.date, state.today, { calendar = false }) { date ->
             calendar = false
             if (date != draft.date) {

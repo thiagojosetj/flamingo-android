@@ -74,7 +74,7 @@ internal fun Body(state: DiaryState, edit: (LocalDate) -> Unit, health: () -> Un
         measure != null && (item.percentage(measure) != null || item.mass(measure) != null)
     } ?: Metric.FAT
     Page {
-        PageTitle("Composição", "Explore cada medida do seu corpo por data.")
+        PageTitle("Composição", "Cada dia reúne medidas que podem ter sido feitas em horários diferentes.")
         if (row == null || measure == null) {
             Panel {
                 Badge(R.drawable.ic_watch, palette.tertiary, 52.dp)
@@ -162,7 +162,7 @@ internal fun Body(state: DiaryState, edit: (LocalDate) -> Unit, health: () -> Un
                     if (!percentages) Caption("Gráfico em kg porque há medições sem peso no mesmo dia.")
                     if (samples.size == 1) Caption("Com duas medições já é possível ver a variação.")
                 } else {
-                    Caption("Sem dados para este indicador. Complete as medidas do dia ou importe o CSV da Samsung.")
+                    Caption("Sem dados para este indicador. Em Samsung Health, use Ler medidas de hoje para completar o registro.")
                 }
             }
         }

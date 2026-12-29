@@ -32,12 +32,14 @@ import br.com.thiagojose.flamingo.diary.DiaryViewModel
 import br.com.thiagojose.flamingo.diary.FileKind
 import br.com.thiagojose.flamingo.diary.Profile
 import br.com.thiagojose.flamingo.diary.editText
+import br.com.thiagojose.flamingo.updates.UpdateState
 
 @Composable
 internal fun Settings(
     state: DiaryState,
     model: DiaryViewModel,
     open: (Route) -> Unit,
+    updates: UpdateState,
     profile: () -> Unit,
 ) {
     val prefs = state.profile
@@ -66,6 +68,7 @@ internal fun Settings(
                 when {
                     !state.access.connected -> "Configurar a integração"
                     prefs.automaticRead -> "Sincronizar ao abrir"
+                    state.access.directGranted -> "Leitura direta autorizada"
                     else -> "Conectado pelo Health Connect"
                 },
                 palette.tertiary,
@@ -75,17 +78,23 @@ internal fun Settings(
         Choices(Appearance.entries.map { it.label }, prefs.appearance.ordinal) {
             model.appearance(Appearance.entries[it])
         }
-        Section("Seus dados")
+        Section("Dados e aplicativo")
         Panel(padding = 0.dp, gap = 0.dp) {
             Item(R.drawable.ic_file_spreadsheet, "Cópias e privacidade", "Exportar, restaurar ou apagar", palette.secondary) {
                 open(Route.DATA)
             }
             Rule(70.dp)
+            Item(
+                R.drawable.ic_download, "Atualizações",
+                updates.available?.let { "Flamingo ${it.version} disponível" }
+                    ?: if (updates.automatic) "Verificar ao abrir" else "Consultar versões no GitHub",
+            ) { open(Route.UPDATES) }
+            Rule(70.dp)
             Item(R.drawable.ic_info, "Sobre o Flamingo", "Versão, métricas e créditos", palette.tertiary) {
                 open(Route.ABOUT)
             }
         }
-        Caption("O Flamingo funciona sem conta e sem conexão com a internet. Os serviços da Samsung são opcionais.")
+        Caption("Seu diário funciona sem internet. A consulta de atualizações no GitHub é opcional.")
     }
 }
 
@@ -164,6 +173,7 @@ internal fun DataScreen(
     state: DiaryState,
     model: DiaryViewModel,
     actions: PlatformActions,
+    clearUpdates: () -> Unit,
     back: () -> Unit,
 ) {
     var exporting by rememberSaveable { mutableStateOf(false) }
@@ -208,10 +218,11 @@ internal fun DataScreen(
     }
     if (erasing) Confirm(
         "Apagar o diário?",
-        "Isso apaga todas as medidas, altura, meta e preferências do Flamingo. Também desliga os lembretes e a sincronização. Os arquivos exportados e o Samsung Health não serão alterados. Esta ação é permanente.",
+        "Isso apaga todas as medidas, altura, meta e preferências do Flamingo. Também desliga os lembretes, a sincronização e a verificação de atualizações. Os arquivos exportados e o Samsung Health não serão alterados. Esta ação é permanente.",
         "Apagar tudo", { erasing = false }, danger = true, enabled = !state.busy,
     ) {
         erasing = false
+        clearUpdates()
         model.eraseAll()
     }
 }
@@ -229,8 +240,8 @@ internal fun About(back: () -> Unit) {
         Caption("Versão $version  ·  Diário corporal para Android")
         Panel {
             Text("Como ler as medidas", style = fonts.titleLarge)
-            Caption("O histórico considera uma medição por dia. As médias usam apenas os dias com pesagem. A variação no período compara o último peso ao primeiro.")
-            Caption("O IMC usa a altura atual e o peso mais recente. Os percentuais de músculo, água e massa magra usam o peso da mesma data. A água do CSV, em litros, é aproximada em quilos.")
+            Caption("O histórico reúne as medidas do dia, mesmo quando feitas em horários diferentes. As médias usam apenas os dias com pesagem. A variação no período compara o último peso ao primeiro.")
+            Caption("O IMC usa a altura atual e o peso mais recente. Os percentuais de músculo, água e massa magra usam o peso da mesma data. Para água corporal em litros, usamos cerca de 1 kg por litro.")
             Caption("Os valores servem para acompanhamento pessoal. Medidas do relógio são estimativas e não substituem uma avaliação profissional.")
         }
         Section("Créditos")
@@ -242,6 +253,10 @@ internal fun About(back: () -> Unit) {
             Item(R.drawable.ic_info, "Ícones Lucide", "Licenças ISC e MIT", palette.tertiary) {
                 license = R.raw.lucide_license
             }
+            Rule(70.dp)
+            Item(R.drawable.ic_info, "Leitura de imagens", "Tesseract, modelo de português e bibliotecas", palette.secondary) {
+                license = R.raw.ocr_licenses
+            }
         }
     }
     license?.let { resource ->
@@ -251,7 +266,7 @@ internal fun About(back: () -> Unit) {
         }
         AlertDialog(
             onDismissRequest = { license = null },
-            title = { Text("Licença") },
+            title = { Text(if (resource == R.raw.ocr_licenses) "Licenças de OCR" else "Licença") },
             text = { Text(text, Modifier.verticalScroll(rememberScrollState()), style = fonts.bodySmall) },
             confirmButton = { TextButton(onClick = { license = null }) { Text("Fechar") } },
         )

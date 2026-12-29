@@ -152,6 +152,19 @@ class PreferencesScreenTest {
     }
 
     @Test
+    fun todaysReaderDoesNotNeedAnyHealthOrFilePermission() {
+        state = state.copy(access = Access(HealthAvailability.UNAVAILABLE))
+        showHealth()
+        val read = compose.onNodeWithText("Ler medidas de hoje")
+        read.performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf("composeToday"), calls)
+            state = state.copy(task = Task.READ, access = Access(HealthAvailability.AVAILABLE))
+        }
+        read.assertIsNotEnabled()
+    }
+
+    @Test
     fun unavailableProviderOffersSamsungFileInsteadOfSync() {
         state = state.copy(access = Access(HealthAvailability.UNAVAILABLE))
         showHealth()
@@ -213,6 +226,7 @@ class PreferencesScreenTest {
             state = state, onMessage = { calls += "message" },
             onRead = { calls += "read"; state = state.copy(task = Task.READ) },
             onAutomatic = { calls += "automatic" }, onRetry = { calls += "retry" },
+            onReadToday = { calls += "composeToday" },
             actions = actions, onBack = { calls += "back" },
         )
     }

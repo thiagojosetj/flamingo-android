@@ -23,6 +23,7 @@ private val columns = mapOf(
 private val originCodes = mapOf(
     Origin.MANUAL to "manual",
     Origin.SAMSUNG to "samsung",
+    Origin.SAMSUNG_DIRECT to "samsung_direct",
     Origin.SAMSUNG_CSV to "samsung_csv",
     Origin.BACKUP to "backup",
 )

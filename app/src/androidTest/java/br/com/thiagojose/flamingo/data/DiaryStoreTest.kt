@@ -49,6 +49,42 @@ class DiaryStoreTest {
     }
 
     @Test
+    fun directFieldsRoundTripBesideExistingHealthConnectCodesWithoutASchemaChange() {
+        withTestDatabase { name ->
+            DiaryStore(context, name).use { it.entries() }
+            context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+                assertEquals(1, db.version)
+                db.execSQL(
+                    "INSERT INTO diary(epoch_day, weight_kg, weight_kg_origin, fat_percent, fat_percent_origin) " +
+                        "VALUES (?, 78, 'samsung', 19, 'samsung')",
+                    arrayOf(day.toEpochDay()),
+                )
+            }
+            DiaryStore(context, name).use { store ->
+                assertEquals(Origin.SAMSUNG, store.entries().single().origins[Field.WEIGHT_KG])
+                val watch = Measurement(day, weightKg = 80.0, muscleKg = 30.0)
+                assertEquals(1, store.importRecords(listOf(watch), Origin.SAMSUNG_DIRECT_AUTO).updated)
+            }
+            context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+                assertEquals(1, db.version)
+                db.rawQuery("SELECT weight_kg_origin, fat_percent_origin, muscle_kg_origin FROM diary", null).use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals("samsung_direct", it.getString(0))
+                    assertEquals("samsung", it.getString(1))
+                    assertEquals("samsung_direct", it.getString(2))
+                }
+            }
+            DiaryStore(context, name).use { store ->
+                store.importRecords(listOf(Measurement(day, 70.0, 20.0)), Origin.SAMSUNG_AUTO)
+                assertEquals(Measurement(day, 80.0, 20.0, 30.0), store.entries().single().measurement)
+                store.delete(day)
+                assertEquals(1, store.importRecords(listOf(record), Origin.SAMSUNG_DIRECT_AUTO).unchanged)
+                assertTrue(store.entries().isEmpty())
+            }
+        }
+    }
+
+    @Test
     fun partialEditsRetainPrecisionAndOriginAfterReopeningInDateOrder() {
         withTestDatabase { name ->
             val old = Measurement(LocalDate.of(1969, 12, 31), 73.0)
