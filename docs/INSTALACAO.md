@@ -29,7 +29,7 @@ Na pasta do repositório, com o APK em Downloads, execute
 ./scripts/Install-Flamingo.ps1 -Apk "$HOME/Downloads/Flamingo-1.0.0.apk"
 ```
 
-O script verifica a assinatura, o certificado, as permissões e o alinhamento. Ele usa `adb install -r` para preservar os dados de uma instalação compatível. Se houver mais de um aparelho, consulte `adb devices` e informe `-Serial`. Quando o APK estiver em `dist/1.0.0`, o parâmetro `-Apk` é opcional. Desative a depuração USB ao terminar se não precisar mais dela.
+O script verifica a versão, a assinatura, o certificado, as permissões e o alinhamento. Ele usa `adb install -r` para preservar os dados de uma instalação compatível. Se houver mais de um aparelho, consulte `adb devices` e informe `-Serial`. Quando o APK estiver em `dist/1.0.0`, o parâmetro `-Apk` é opcional. Desative a depuração USB ao terminar se não precisar mais dela.
 
 ## Conferir o arquivo
 

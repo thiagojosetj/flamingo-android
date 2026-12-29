@@ -20,7 +20,7 @@ if (-not $Apk) {
     }
 }
 $path = (Resolve-Path -LiteralPath $Apk).Path
-& "$PSScriptRoot/Test-FlamingoApk.ps1" -Apk $path -Certificate $certificate -AndroidHome $AndroidHome
+& "$PSScriptRoot/Test-FlamingoApk.ps1" -Apk $path -Certificate $certificate -ExpectedVersion $version -AndroidHome $AndroidHome
 $listed = & $adb devices
 if ($LASTEXITCODE -ne 0) { throw 'Não foi possível consultar os aparelhos pelo ADB.' }
 $ready = @($listed | ForEach-Object {

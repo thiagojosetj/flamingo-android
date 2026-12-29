@@ -29,7 +29,7 @@ if ($info.variantName -ne 'release' -or $element.outputFile -ne 'app-release-uns
     throw 'Execute :app:assembleRelease antes de assinar.'
 }
 $unsigned = Join-Path $release $element.outputFile
-& $verify -Apk $unsigned -AndroidHome $AndroidHome -Unsigned
+& $verify -Apk $unsigned -AndroidHome $AndroidHome -ExpectedVersion $element.versionName -Unsigned
 
 $output = Join-Path $root "dist/$($element.versionName)"
 New-Item -ItemType Directory -Path $output -Force | Out-Null
@@ -52,7 +52,7 @@ try {
     } finally {
         $env:FLAMINGO_APKSIGNER_PASSWORD = $null
     }
-    & $verify -Apk $temporary -AndroidHome $AndroidHome -Certificate $Certificate
+    & $verify -Apk $temporary -AndroidHome $AndroidHome -ExpectedVersion $element.versionName -Certificate $Certificate
     $hash = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()
     if ((Test-Path -LiteralPath $apk) -and (Get-FileHash -LiteralPath $apk).Hash -ne $hash) {
         throw 'Já existe outro APK com a mesma versão. Preserve-o e confira a versão antes de continuar.'
