@@ -6,6 +6,7 @@ import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** Retorna a sessão enviada ao Android. A instalação ou eventual confirmação chegam por [status]. */
+@RequiresApi(Build.VERSION_CODES.S)
 @RequiresPermission(Manifest.permission.REQUEST_INSTALL_PACKAGES)
 internal suspend fun installOwnRelease(
     context: Context,
