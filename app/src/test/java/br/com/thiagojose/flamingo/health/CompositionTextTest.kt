@@ -39,6 +39,21 @@ class CompositionTextTest {
     }
 
     @Test
+    fun shortPortugueseHeadingsAcceptWeekdayLabelsWithoutBroadeningNumericDates() {
+        val day = LocalDate.of(2026, 11, 9)
+        for (weekday in listOf("segunda-feira", "terça", "quarta-feira", "quinta", "sexta-feira", "sábado", "domingo")) {
+            val read = readCompositionText("$weekday, 10 de nov.\nPeso 81 kg")
+            assertFalse(weekday, read.matchesDay(day))
+        }
+        for (text in listOf(
+            "14:03\n1/2", "14:03\n03/04", "seg., 3/4", "segunda-feira\n03/04",
+            "IMC 14:03\n10 nov.", "25:99\n10 nov.", "Amostras de segunda-feira, 10 nov.",
+        )) {
+            assertTrue(text, readCompositionText("$text\nPeso 81 kg").matchesDay(day))
+        }
+    }
+
+    @Test
     fun proseRatiosScoresAndPartialMonthNamesDoNotBecomeDates() {
         val day = LocalDate.of(2026, 3, 26)
         for (text in listOf(

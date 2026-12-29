@@ -142,6 +142,23 @@ class CompositionPreviewTest {
     }
 
     @Test
+    fun checksYearlessHeadingsNearTheStatusBarClockOrWeekdayWithoutChoosingADay() {
+        val selected = LocalDate.of(2026, 11, 9)
+        val other = selected.plusDays(1)
+        for (header in listOf(
+            "14:03\n9 de nov.", "7:05\n9 de novembro", "segunda-feira, 9 de novembro",
+            "Seg., 9 de nov., às 07:20", "Segunda-feira\n9 nov.", "14:03\nSegunda-feira,\n9 de novembro\n07:30",
+        )) {
+            val read = readCompositionText("$header\nPeso 81 kg\nHistórico\nterça-feira, 10 de novembro")
+            val draft = MeasurementDraft(other)
+            assertTrue(header, CompositionPreview(draft, read, mapOf(Field.WEIGHT_KG to "82")).accepted.isEmpty())
+            assertEquals(header, other, draft.date)
+            val preview = CompositionPreview(MeasurementDraft(selected), read)
+            assertEquals(header, mapOf(Field.WEIGHT_KG to "81"), preview.accepted)
+        }
+    }
+
+    @Test
     fun rejectsConflictingNamedAndNumericDatesAndStopsAtHistory() {
         val draft = MeasurementDraft(date)
         for (other in listOf("25 de março de 2026", "26 MAR. 2025", "26 de abril de 2026", "25 mar.")) {
