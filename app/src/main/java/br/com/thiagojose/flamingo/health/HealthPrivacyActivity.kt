@@ -78,7 +78,7 @@ private fun HealthPrivacy(onClose: () -> Unit) {
                     "Seu histórico fica no espaço privado do app, neste celular. O Flamingo não envia medidas " +
                         "a servidores nem altera dados do Samsung Health ou do Health Connect. O app lê apenas o " +
                         "CSV, a imagem ou o texto que você selecionar. A captura é processada neste celular, " +
-                        "sem guardar uma cópia. A consulta opcional de atualizações usa a internet sem enviar o diário.",
+                        "sem guardar uma cópia. As atualizações opcionais usam a internet sem enviar o diário.",
                 )
                 PrivacySection(
                     "Controle dos dados",

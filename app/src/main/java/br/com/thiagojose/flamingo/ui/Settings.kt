@@ -94,7 +94,7 @@ internal fun Settings(
                 open(Route.ABOUT)
             }
         }
-        Caption("Seu diário funciona sem internet. A consulta de atualizações no GitHub é opcional.")
+        Caption("Seu diário funciona sem internet. As atualizações pelo GitHub são opcionais.")
     }
 }
 
@@ -218,7 +218,7 @@ internal fun DataScreen(
     }
     if (erasing) Confirm(
         "Apagar o diário?",
-        "Isso apaga todas as medidas, altura, meta e preferências do Flamingo. Também desliga os lembretes, a sincronização e a verificação de atualizações. Os arquivos exportados e o Samsung Health não serão alterados. Esta ação é permanente.",
+        "Isso apaga todas as medidas, altura, meta e preferências do Flamingo. Também desliga os lembretes, a sincronização e as atualizações automáticas. Os arquivos exportados, as permissões do Android e o Samsung Health não serão alterados. Esta ação é permanente.",
         "Apagar tudo", { erasing = false }, danger = true, enabled = !state.busy,
     ) {
         erasing = false
