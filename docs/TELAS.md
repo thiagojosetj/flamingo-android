@@ -1,6 +1,6 @@
 # Conheça o Flamingo
 
-[Assista à demonstração em 24 segundos](https://github.com/thiagojosetj/flamingo-android/releases/download/v1.0.0/Flamingo-1.0.0-demo.mp4) ou explore as capturas abaixo. Todas vieram da instalação assinada no emulador Android 17. As medidas são fictícias.
+[Assista à demonstração de 24 segundos da versão 1.0.0](https://github.com/thiagojosetj/flamingo-android/releases/download/v1.0.0/Flamingo-1.0.0-demo.mp4) ou explore as capturas das versões 1.0.0 e 1.1.0. Todas vieram das instalações assinadas no emulador Android 17. As medidas são fictícias.
 
 ## Do primeiro acesso à rotina
 
@@ -29,6 +29,18 @@ O Health Connect pede autorização por indicador. O painel mostra quais tipos v
 <p align="center">
   <img src="imagens/samsung.png" width="36%" alt="Health Connect com quatro leituras autorizadas">
   <img src="imagens/importacao.png" width="36%" alt="Prévia do CSV Samsung com 49 novos registros e uma atualização">
+</p>
+
+## Completar a composição e atualizar o app
+
+Se o Samsung Health não compartilhar um indicador, [escolha uma captura ou cole o texto da medição](LEITURA.md). A prévia permite corrigir cada número. Toque em **Preencher**, confira o registro e salve. A primeira tela mostra o leitor vazio e a segunda mostra o resultado de uma imagem de teste.
+
+Na terceira tela, o usuário já autorizou o Flamingo a [buscar e instalar atualizações](ATUALIZACOES.md). Essa opção começa desligada. Você também pode usar **Verificar agora** a qualquer momento.
+
+<p align="center">
+  <img src="imagens/leitura.png" width="31%" alt="Leitor de medidas com opções de escolher uma captura ou colar texto">
+  <img src="imagens/previa-leitura.png" width="31%" alt="Prévia editável de peso, músculo esquelético, gordura e água corporal">
+  <img src="imagens/atualizacoes.png" width="31%" alt="Flamingo 1.1.0 atualizado, com instalação automática ativada e aviso ao abrir desligado">
 </p>
 
 ## Escolher os horários

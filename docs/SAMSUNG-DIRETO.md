@@ -1,6 +1,6 @@
 # Samsung Health Data SDK no Flamingo
 
-A distribuição pública do Flamingo usa [Health Connect e importação CSV](SAMSUNG.md). A integração direta é uma opção de compilação privada. Com o acesso direto autorizado, o diário pode receber a massa de músculo esquelético junto das demais medidas publicadas pelo Samsung Health. A presença desses dados depende da medição que o relógio sincronizou com o celular.
+O APK público sincroniza pelo [Health Connect](SAMSUNG.md). Para completar informações, você pode [ler uma captura ou colar o texto da medição](LEITURA.md) e importar o histórico por CSV. A integração direta é uma opção de compilação privada. Com o acesso direto autorizado, o diário pode receber a massa de músculo esquelético junto das demais medidas publicadas pelo Samsung Health. A presença desses dados depende da medição que o relógio sincronizou com o celular.
 
 ## Antes de compilar
 
