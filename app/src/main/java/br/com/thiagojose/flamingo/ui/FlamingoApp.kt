@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -48,13 +49,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import br.com.thiagojose.flamingo.R
 import br.com.thiagojose.flamingo.diary.DiaryState
 import br.com.thiagojose.flamingo.diary.DiaryViewModel
+import br.com.thiagojose.flamingo.updates.UpdateViewModel
+import br.com.thiagojose.flamingo.updates.openDownload
+import br.com.thiagojose.flamingo.updates.openObtainium
 import kotlinx.coroutines.flow.collectLatest
 
 internal enum class Route {
-    HOME, HISTORY, BODY, SETTINGS, HEALTH, REMINDERS, DATA, ABOUT;
+    HOME, HISTORY, BODY, SETTINGS, HEALTH, REMINDERS, DATA, ABOUT, UPDATES;
 
     val root: Boolean get() = this == HOME || this == HISTORY || this == BODY || this == SETTINGS
 }
@@ -62,6 +69,16 @@ internal enum class Route {
 @Composable
 internal fun FlamingoApp(model: DiaryViewModel, state: DiaryState) {
     val actions = platformActions(model)
+    val context = LocalContext.current
+    val updateModel = viewModel<UpdateViewModel>()
+    val checks = updateModel.checks
+    val updates by checks.state.collectAsStateWithLifecycle()
+    if (state.ready && state.profile.started) {
+        LifecycleResumeEffect(updateModel) {
+            updateModel.resume()
+            onPauseOrDispose { updateModel.pause() }
+        }
+    }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(model) {
         model.messages.collectLatest { text ->
@@ -107,17 +124,24 @@ internal fun FlamingoApp(model: DiaryViewModel, state: DiaryState) {
                     state.editor != null -> Editor(state, model, state.editor)
                     else -> screens.SaveableStateProvider(route.name) {
                         when (route) {
-                            Route.HOME -> Home(state, { model.edit(state.today) }, ::open, { profile = true }, { bmi = true })
+                            Route.HOME -> Home(
+                                state, { model.edit(state.today) }, ::open, { profile = true }, { bmi = true },
+                                updateVersion = updates.available?.version,
+                            )
                             Route.HISTORY -> History(state, model::edit)
                             Route.BODY -> Body(state, model::edit) { open(Route.HEALTH) }
-                            Route.SETTINGS -> Settings(state, model, ::open) { profile = true }
+                            Route.SETTINGS -> Settings(state, model, ::open, updates) { profile = true }
                             Route.HEALTH -> HealthScreen(
                                 state, model::message, { model.readSamsung() }, model::automaticRead,
                                 { model.checkAccess() }, actions, ::back,
                             )
                             Route.REMINDERS -> ReminderScreen(state, model::reminder, actions, ::back)
-                            Route.DATA -> DataScreen(state, model, actions, ::back)
+                            Route.DATA -> DataScreen(state, model, actions, checks::clear, ::back)
                             Route.ABOUT -> About(::back)
+                            Route.UPDATES -> UpdatesScreen(
+                                updates, checks::check, checks::automatic, context::openDownload,
+                                context::openObtainium, ::back,
+                            )
                         }
                     }
                 }

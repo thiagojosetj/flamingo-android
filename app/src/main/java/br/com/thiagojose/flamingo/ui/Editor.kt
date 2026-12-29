@@ -118,6 +118,7 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
         val focus = LocalFocusManager.current
         val result = remember(draft) { draft.validate() }
         var expanded by rememberSaveable { mutableStateOf(false) }
+        var reading by remember { mutableStateOf(false) }
         var showErrors by remember { mutableStateOf(false) }
         var delete by remember { mutableStateOf(false) }
         var discard by remember { mutableStateOf(false) }
@@ -190,6 +191,14 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
+                                Action(
+                                    "Ler medidas", Modifier.testTag("composition_read"), R.drawable.ic_watch,
+                                    secondary = true, enabled = !state.busy,
+                                ) {
+                                    focus.clearFocus()
+                                    reading = true
+                                }
+                                Caption("Use o texto do Samsung Health para preencher os campos vazios.")
                                 for (field in listOf(Field.FAT_PERCENT, Field.MUSCLE_KG, Field.WATER_KG, Field.LEAN_KG)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         DecimalField(
@@ -227,6 +236,16 @@ internal fun Editor(state: DiaryState, model: DiaryViewModel, draft: Measurement
                 }
             }
         }
+        if (reading) CompositionReader(
+            draft = draft,
+            onApply = { values ->
+                if (!state.busy) {
+                    values.forEach { (field, text) -> model.enter(field, text) }
+                    reading = false
+                }
+            },
+            onDismiss = { reading = false },
+        )
         if (calendar) DiaryCalendar(draft.date, state.today, { calendar = false }) { date ->
             calendar = false
             if (date != draft.date) {
