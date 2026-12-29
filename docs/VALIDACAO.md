@@ -23,6 +23,16 @@ O ensaio usou imagens em português nos temas claro e escuro. A prévia mantém 
 
 O aplicativo público continua usando a origem Samsung Health no Health Connect. A [integração direta](SAMSUNG-DIRETO.md) foi avaliada com dados sintéticos, testes de seleção da fonte e revisão da API documentada. O AAR licenciado não foi compilado nesse ensaio. O Galaxy Watch físico, a publicação de medidas reais, as permissões da One UI e o comportamento do aparelho em repouso seguem no [roteiro de aceite](https://github.com/thiagojosetj/flamingo-android/issues/16).
 
+### Atualização do APK assinado
+
+A [execução da main](https://github.com/thiagojosetj/flamingo-android/actions/runs/52568494777) testou, compilou, assinou e publicou a [versão 1.1.0](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.1.0). A tag aponta para `a5d6701`. O QR público levou ao APK de 33.156.448 bytes. O SHA-256 do arquivo baixado conferiu com o publicado no GitHub e com o de `SHA256SUMS.txt`. A assinatura usou o mesmo certificado da série 1.0.
+
+1. Atualizamos a instalação 1.0.0 no emulador Android 17 com o APK público 1.1.0 usando o script de instalação via ADB. A data original de instalação, as 50 pesagens, a altura, o tema escuro e os quatro lembretes foram mantidos. A lista de alarmes do Android confirmou os mesmos horários.
+2. Pelo seletor de fotos do Android, escolhemos uma imagem de teste. A prévia preservou os dados do dia preenchido. Em um dia sem registro, reconheceu peso, músculo esquelético, gordura e água. Ao salvar, o histórico passou a 51 pesagens. Veja as [capturas do ensaio](TELAS.md#completar-a-composição-e-atualizar-o-app).
+3. O botão **Verificar agora** reconheceu a versão instalada. A instalação automática começou desligada. Depois do consentimento e da permissão do Android, o sistema registrou uma tarefa periódica de seis horas com exigência de ociosidade e rede não tarifada. Antecipamos a execução da tarefa pelo agendador do emulador com a tela apagada. A consulta retornou a versão já instalada.
+
+O [registro de distribuição](https://github.com/thiagojosetj/flamingo-android/issues/22) e o [teste do instalador automático](https://github.com/thiagojosetj/flamingo-android/issues/28) acompanham as publicações seguintes. A antecipação do agendador em laboratório não mede o tempo de espera de um Galaxy real.
+
 ## Versão 1.0.0
 
 Os testes e as capturas usam dados fictícios. A referência do código Android é o [merge do PR #17](https://github.com/thiagojosetj/flamingo-android/commit/7dacfffdc02390044addfc150df4b85029d9afc4). As entregas de documentação e distribuição preservam esse código.
