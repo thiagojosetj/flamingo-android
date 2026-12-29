@@ -145,11 +145,10 @@ internal class AutoUpdates private constructor(private val app: Application) {
         }
     }
 
-    @Synchronized fun received(attempt: String, result: AutoStatus): Boolean {
-        if (consent == null || attempt != prefs.getString(ATTEMPT, null)) return false
+    @Synchronized fun received(attempt: String, result: AutoStatus) {
+        if (consent == null || attempt != prefs.getString(ATTEMPT, null)) return
         val version = if (result == AutoStatus.NEEDS_CONFIRMATION) prefs.getString(VERSION, null) else null
         record(result, version)
-        return true
     }
 
     private fun record(status: AutoStatus, version: String? = null, attempt: String? = null) {

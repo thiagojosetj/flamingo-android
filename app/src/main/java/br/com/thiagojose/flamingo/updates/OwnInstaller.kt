@@ -23,7 +23,6 @@ internal suspend fun installOwnRelease(
     status: IntentSender,
     canCommit: () -> Boolean,
 ): Int = withContext(Dispatchers.IO) {
-    check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
     val app = context.applicationContext
     require(app.packageName == PRODUCTION_APP_ID)
     val manager = app.packageManager

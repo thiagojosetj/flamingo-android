@@ -2,9 +2,13 @@ package br.com.thiagojose.flamingo.updates
 
 import android.app.job.JobParameters
 import android.app.job.JobService
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import java.io.File
+import java.net.URL
 import java.util.UUID
+import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +25,14 @@ class UpdateJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         if (Build.VERSION.SDK_INT < 31) return false
+        val network = params.network ?: return false
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return false
+        // The default route can be metered even while a qualifying network is available.
+        val open: (URL) -> HttpsURLConnection = { url ->
+            check(connectivity.getNetworkCapabilities(network)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true)
+            network.openConnection(url) as HttpsURLConnection
+        }
         val auto = AutoUpdates.get(this)
         val id = auto.consent ?: return false
         auto.refresh()
@@ -32,14 +44,14 @@ class UpdateJobService : JobService() {
             try {
                 result = withContext(Dispatchers.IO) {
                     updateCycle(auto.installed, auto.deferred, { auto.canRun(id) }, fetch = {
-                        withTimeoutOrNull(20_000) { parseRelease(latestReleaseJson()) } ?: throw ReleaseUnavailable()
+                        withTimeoutOrNull(20_000) { parseRelease(latestReleaseJson(open)) } ?: throw ReleaseUnavailable()
                     }) { release ->
                         val app = applicationContext
                         val folder = File(app.cacheDir, "flamingo-update")
                         check(folder.isDirectory || folder.mkdirs())
                         // A killed process can leave a partial file. This directory is used only by this job.
                         folder.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
-                        withReleaseApk(folder, release) { apk ->
+                        ApkDownload(open = open).withFile(folder, release) { apk ->
                             val attempt = UUID.randomUUID().toString()
                             auto.installing(id, attempt, release.version)
                             val status = installCallback(app, attempt)

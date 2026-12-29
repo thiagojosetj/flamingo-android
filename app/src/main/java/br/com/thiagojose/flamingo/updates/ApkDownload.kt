@@ -9,7 +9,6 @@ import java.net.URISyntaxException
 import java.net.URL
 import java.nio.file.Files
 import java.security.MessageDigest
-import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -34,13 +33,10 @@ private fun signedAsset(location: String?): URL {
     return uri.toURL()
 }
 
-/** The caller owns a private cache directory. Only the verified APK is exposed, just for the callback. */
-internal suspend fun <T> withReleaseApk(cacheDir: File, release: Release, use: suspend (File) -> T): T =
-    ApkDownload().withFile(cacheDir, release, use)
-
+/** The transport is required. Background downloads must not fall back to the default network. */
 internal class ApkDownload(
     private val timeoutMillis: Long = 120_000,
-    private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpsURLConnection },
+    private val open: (URL) -> HttpURLConnection,
 ) {
     suspend fun <T> withFile(cacheDir: File, release: Release, use: suspend (File) -> T): T = withContext(Dispatchers.IO) {
         require(release.sha256 != null && release.bytes in 1..MAX_APK_BYTES)
