@@ -10,6 +10,7 @@ internal suspend fun <S : Closeable> submitOwnSession(
     open: (Int) -> S,
     abandon: (Int) -> Unit,
     write: suspend (S) -> Unit,
+    prepared: (Int) -> Unit,
     commit: (S) -> Unit,
 ): Int {
     suspend fun checkAccess() {
@@ -25,6 +26,8 @@ internal suspend fun <S : Closeable> submitOwnSession(
     try {
         session = open(id)
         write(session)
+        checkAccess()
+        prepared(id)
         checkAccess()
         commit(session)
         submitted = true

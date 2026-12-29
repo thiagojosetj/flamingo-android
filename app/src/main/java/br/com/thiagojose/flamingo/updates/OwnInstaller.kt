@@ -21,6 +21,7 @@ internal suspend fun installOwnRelease(
     file: File,
     release: Release,
     status: IntentSender,
+    prepared: (Int) -> Unit,
     canCommit: () -> Boolean,
 ): Int = withContext(Dispatchers.IO) {
     val app = context.applicationContext
@@ -46,6 +47,7 @@ internal suspend fun installOwnRelease(
         create = { installer.createSession(params) },
         open = installer::openSession,
         abandon = installer::abandonSession,
+        prepared = prepared,
         write = { session ->
             apk.inputStream().use { input ->
                 session.openWrite("base.apk", 0L, release.bytes).use { output ->

@@ -14,7 +14,11 @@ class InstallSessionTest {
     private var allowed = true
     private val events = mutableListOf<String>()
 
-    private suspend fun install(fail: String? = null, copy: suspend () -> Unit = {}) = submitOwnSession(
+    private suspend fun install(
+        fail: String? = null,
+        prepared: (Int) -> Unit = {},
+        copy: suspend () -> Unit = {},
+    ) = submitOwnSession(
         allowed = { allowed },
         create = {
             events += "create"
@@ -30,6 +34,7 @@ class InstallSessionTest {
             }
         },
         abandon = { events += "abandon $it" },
+        prepared = prepared,
         write = {
             events += "write"
             if (fail == "write") throw IOException()
@@ -57,6 +62,21 @@ class InstallSessionTest {
     @Test
     fun droppingConsentAfterTransferAbandonsTheOwnedSessionRatherThanSubmitting() {
         assertThrows(IllegalStateException::class.java) { runBlocking { install { allowed = false } } }
+        assertEquals(listOf("create", "open 83", "write", "close", "abandon 83"), events)
+    }
+
+    @Test
+    fun persistsOnlyAPreparedSessionAndChecksConsentAgainBeforeCommit() {
+        val attempts = mutableListOf<Int>()
+        assertThrows(IOException::class.java) {
+            runBlocking { install("write", prepared = { attempts.add(it) }) }
+        }
+        assertEquals(emptyList<Int>(), attempts)
+        events.clear()
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { install(prepared = { attempts.add(it); allowed = false }) }
+        }
+        assertEquals(listOf(83), attempts)
         assertEquals(listOf("create", "open 83", "write", "close", "abandon 83"), events)
     }
 
