@@ -14,6 +14,11 @@ import java.time.LocalDate
 
 enum class Task { OPEN, SAVE, DELETE, READ, FILE, EXPORT, APPLY, ERASE }
 
+internal fun SamsungRoute.importOrigin(automatic: Boolean): Origin = when (this) {
+    SamsungRoute.DIRECT -> if (automatic) Origin.SAMSUNG_DIRECT_AUTO else Origin.SAMSUNG_DIRECT
+    SamsungRoute.HEALTH_CONNECT -> if (automatic) Origin.SAMSUNG_AUTO else Origin.SAMSUNG
+}
+
 data class Access(
     val status: HealthAvailability? = null,
     val granted: Set<Field> = emptySet(),

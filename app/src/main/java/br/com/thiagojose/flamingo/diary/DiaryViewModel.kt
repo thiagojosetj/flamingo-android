@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.data.DiaryStore
-import br.com.thiagojose.flamingo.data.Origin
 import br.com.thiagojose.flamingo.health.DirectAccess
 import br.com.thiagojose.flamingo.health.HealthAvailability
 import br.com.thiagojose.flamingo.health.SamsungDirect
@@ -298,17 +297,18 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (!foreground) return@run
             val readings = result.records
+            val origin = result.route.importOrigin(automatic)
             change { copy(access = access.afterRead(result)) }
             if (automatic) {
                 if (!current.profile.automaticRead || current.editor != null) return@run
                 // Ao sair do app, cancele apenas consultas ao provedor. Se a gravação começou,
                 // deixe o SQLite concluir e atualize o estado e a dispensa da pesagem do dia.
                 change { copy(task = Task.APPLY) }
-                val report = withContext(io) { store.importRecords(readings, Origin.SAMSUNG_AUTO) }
+                val report = withContext(io) { store.importRecords(readings, origin) }
                 if (report.inserted + report.updated > 0) reload()
                 if (report.rejected > 0) message("Algumas medidas da Samsung eram incompatíveis com o diário.")
             } else {
-                stage(ImportBatch(readings, Origin.SAMSUNG), result.route)
+                stage(ImportBatch(readings, origin), result.route)
             }
             updateProfile(current.profile.copy(lastReadMillis = System.currentTimeMillis()))
             change { copy(access = access.copy(error = null), lastReadVia = result.route) }

@@ -2,7 +2,9 @@ package br.com.thiagojose.flamingo.health
 
 import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.core.Measurement
+import br.com.thiagojose.flamingo.data.Origin
 import br.com.thiagojose.flamingo.diary.Access
+import br.com.thiagojose.flamingo.diary.importOrigin
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -25,6 +27,19 @@ class SamsungSourceTest {
         assertEquals(connected.records, read.records)
         assertEquals(setOf(Field.WEIGHT_KG), read.connectFields)
         assertFalse(Access(HealthAvailability.UNAVAILABLE).connected)
+    }
+
+    @Test
+    fun importUsesTheSourceThatActuallyReturnedDataEvenAfterRevocation() = runBlocking {
+        var granted = true
+        val provider = sdk(granted = { granted })
+        val first = readSamsungSource(provider) { connected }
+        assertEquals(Origin.SAMSUNG_DIRECT, first.route.importOrigin(automatic = false))
+        assertEquals(Origin.SAMSUNG_DIRECT_AUTO, first.route.importOrigin(automatic = true))
+        granted = false
+        val fallback = readSamsungSource(provider) { connected }
+        assertEquals(Origin.SAMSUNG, fallback.route.importOrigin(automatic = false))
+        assertEquals(Origin.SAMSUNG_AUTO, fallback.route.importOrigin(automatic = true))
     }
 
     @Test

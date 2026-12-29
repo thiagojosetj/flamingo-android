@@ -103,9 +103,10 @@ class SamsungCompositionTest {
                 ),
             )
         }
-        val automatic = planImport(saved, records, Origin.SAMSUNG_AUTO, today)
+        val automatic = planImport(saved, records, Origin.SAMSUNG_DIRECT_AUTO, today)
         assertEquals(Measurement(today, 75.0, muscleKg = 29.0), automatic.writes.single().measurement)
         assertEquals(Origin.MANUAL, automatic.writes.single().origins[Field.WEIGHT_KG])
-        assertEquals(1, planImport(saved, records, Origin.SAMSUNG, today).report.inserted)
+        assertEquals(Origin.SAMSUNG_DIRECT, automatic.writes.single().origins[Field.MUSCLE_KG])
+        assertEquals(1, planImport(saved, records, Origin.SAMSUNG_DIRECT, today).report.inserted)
     }
 }
