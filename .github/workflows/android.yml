@@ -35,6 +35,8 @@ jobs:
         run: |
           ./scripts/tests/Version.Tests.ps1
           ./scripts/tests/Publication.Tests.ps1
+          ./scripts/tests/Install.Tests.ps1
+          ./scripts/tests/Republish.Tests.ps1
           $v = ./scripts/Get-FlamingoVersion.ps1
           "name=$($v.Name)" >> $env:GITHUB_OUTPUT
           "code=$($v.Code)" >> $env:GITHUB_OUTPUT
@@ -213,12 +215,17 @@ jobs:
           artifact-ids: ${{ needs.sign.outputs.bundle }}
           path: produto
           merge-multiple: true
-      - name: Conferir a assinatura, publicar e verificar o download público
+      - name: Conferir a assinatura e os controles sem credencial de publicação
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+          RELEASE_CODE: ${{ needs.verify.outputs.code }}
+        shell: pwsh
+        run: ./scripts/tests/Publish.Tests.ps1 -Apk produto/Flamingo.apk -Version $env:RELEASE_VERSION -Code $env:RELEASE_CODE
+      - name: Publicar e verificar o download público
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ needs.verify.outputs.version }}
           RELEASE_CODE: ${{ needs.verify.outputs.code }}
         shell: pwsh
         run: |
-          ./scripts/tests/Publish.Tests.ps1 -Apk produto/Flamingo.apk -Version $env:RELEASE_VERSION -Code $env:RELEASE_CODE
           ./scripts/Publish-Flamingo.ps1 -Version $env:RELEASE_VERSION -Code $env:RELEASE_CODE -Directory produto -Publish
