@@ -1,0 +1,17 @@
+name: Propor uma melhoria
+description: Explique onde sua rotina poderia ficar mais fácil.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Em qual situação você usaria essa melhoria?
+      description: Compartilhe exemplos fictícios. Evite qualquer dado pessoal.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Como podemos verificar se funcionou?
+    validations:
+      required: true

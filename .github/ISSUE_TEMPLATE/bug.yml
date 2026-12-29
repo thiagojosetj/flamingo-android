@@ -1,0 +1,27 @@
+name: Relatar um erro
+description: Descreva uma falha reproduzível com dados fictícios.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Não anexe arquivos do Samsung Health, logs do aparelho ou dados corporais reais.
+  - type: input
+    id: environment
+    attributes:
+      label: Versões do Flamingo e do Android
+      placeholder: Ex. Flamingo 1.0.0, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Se o problema ocorrer com o relógio, indique as permissões concedidas.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: O que esperava e o que aconteceu
+    validations:
+      required: true
