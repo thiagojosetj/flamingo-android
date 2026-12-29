@@ -17,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,9 +101,12 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 failure(task)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: SecurityException) {
+                if (task == Task.READ) change { copy(access = Access(status = access.status)) }
+                failure(task)
             } catch (_: Exception) {
                 // Erros de arquivos e provedores podem incluir linhas, caminhos ou identificadores.
-                failure(task)
+                failure(current.task ?: task)
             } finally {
                 change { copy(task = null) }
                 if (openWeight && current.ready && current.preview == null) openFromReminder()
@@ -252,10 +256,15 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     fun readSamsung(automatic: Boolean = false) {
         if (!foreground) return
         run(Task.READ) {
-            val readings = withTimeout(30_000) { withContext(io) { health.read() } }
+            val result = withTimeout(30_000) { withContext(io) { health.read() } }
             if (!foreground) return@run
+            val readings = result.records
+            change { copy(access = Access(HealthAvailability.AVAILABLE, result.fields)) }
             if (automatic) {
                 if (!current.profile.automaticRead || current.editor != null) return@run
+                // Ao sair do app, cancele apenas consultas ao provedor. Se a gravação começou,
+                // deixe o SQLite concluir e atualize o estado e a dispensa da pesagem do dia.
+                change { copy(task = Task.APPLY) }
                 val report = withContext(io) { store.importRecords(readings, Origin.SAMSUNG_AUTO) }
                 if (report.inserted + report.updated > 0) reload()
                 if (report.rejected > 0) message("Algumas medidas da Samsung eram incompatíveis com o diário.")
@@ -299,6 +308,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         if (current.busy) return
         pending = null
         change { copy(preview = null) }
+        if (openWeight) openFromReminder()
     }
 
     fun confirmImport() {
@@ -314,7 +324,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        store.close()
+        io.asExecutor().execute(store::close)
         notices.close()
     }
 }
