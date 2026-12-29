@@ -13,7 +13,9 @@ O leitor preserva os campos preenchidos e as medidas removidas de um registro sa
 
 Confira principalmente as vírgulas decimais, percentuais, unidades e a data. O reconhecimento de imagem pode interpretar um dígito errado. Se necessário, ajuste o texto antes de revisar os campos. A análise de uma captura é uma ação pontual e não ativa a sincronização automática.
 
-Durante a leitura da captura, aguarde ou toque em **Cancelar**. Quando a leitura da imagem ou a colagem falha, **Preencher** fica desativado. Tente novamente ou toque em **Retomar leitura anterior** para recuperar a prévia com suas correções. Alterar o texto de origem gera outra prévia.
+Durante a leitura da captura, aguarde ou toque em **Cancelar**. O app espera até 15 segundos pela entrega do arquivo. O reconhecimento do texto pode levar mais algum tempo. Quando a leitura da imagem ou a colagem falha, **Preencher** fica desativado. Tente novamente ou toque em **Retomar leitura anterior** para recuperar a prévia com suas correções. Alterar o texto de origem gera outra prévia.
+
+Você pode girar a tela durante a leitura ou a revisão. O Flamingo mantém a prévia em memória enquanto a janela está aberta. Ao cancelar ou aceitar, ela é descartada. Se o Android encerrar o app, envie a imagem novamente.
 
 ## Exemplo com dados fictícios
 
