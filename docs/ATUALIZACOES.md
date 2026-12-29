@@ -21,6 +21,16 @@ A opção de instalação automática vale para o APK público do GitHub no Andr
 
 Mantenha o aplicativo instalado para preservar seus dados e lembretes. Vale guardar uma [cópia das medidas](EXPORTACAO.md) em lugar privado antes de atualizar.
 
+## Se a atualização não terminar
+
+| Aviso | O que fazer |
+| --- | --- |
+| O Android pediu confirmação | Abra **Verificar agora → Baixar APK**. Confirme a versão no instalador do Android. O app não repete sozinho o download dessa versão. |
+| Instalação interrompida ou recusada | Confira os avisos do Android e do Play Protect. Se houver um bloqueio, respeite a orientação do aparelho. Uma falha transitória permite nova tentativa no próximo horário. |
+| Não foi possível concluir a atualização | Confira se a internet está funcionando e se há espaço livre. Toque em **Verificar agora** para consultar a publicação. |
+
+Se a versão instalada já for a mais recente, a confirmação da instalação pode aparecer só ao reabrir o app. O [teste da atualização automática no Android 17](https://github.com/thiagojosetj/flamingo-android/issues/28#issuecomment-8193705238) registra uma interrupção e a tentativa seguinte.
+
 ## O que é verificado
 
 O app consulta uma URL fixa da API pública do GitHub. Considera somente uma release estável com um único APK, nome esperado e endereço correspondente à versão do repositório. O download automático é temporário e privado. O instalador confere o tamanho e o SHA-256, o pacote Android, o certificado de distribuição e a progressão da versão e do código. Se a atualização introduzir novas permissões ou não passar nas verificações, confira a publicação antes de considerar a instalação manual.

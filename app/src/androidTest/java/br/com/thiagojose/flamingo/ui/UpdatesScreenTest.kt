@@ -127,6 +127,25 @@ class UpdatesScreenTest {
     }
 
     @Test
+    fun interruptedInstallationShowsAndroidGuidanceWithoutStartingAnotherAttempt() {
+        autoUpdate = AutoUpdateState(true, true, true, AutoStatus.INSTALL_FAILED, release.version)
+        show()
+        val status = compose.onNodeWithTag("updates_auto_status")
+        status.performScrollTo().assertIsDisplayed()
+            .assert(hasText("Instalação interrompida ou recusada", substring = true))
+            .assert(hasText("avisos do Android", substring = true))
+            .assert(hasText("manualmente se o aparelho permitir", substring = true))
+        compose.runOnIdle { autoUpdate = autoUpdate.copy(authorized = false) }
+        status.performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("updates_authorize_install").assertExists()
+        compose.runOnIdle {
+            assertEquals(0, permissionRequests)
+            assertNull(download)
+            assertEquals(emptyList<Boolean>(), choices)
+        }
+    }
+
+    @Test
     fun confirmationRequiredGuidesToTheManualPathWithoutTriggeringADownload() {
         autoUpdate = AutoUpdateState(true, true, true, AutoStatus.NEEDS_CONFIRMATION, "1.10.0")
         show()
