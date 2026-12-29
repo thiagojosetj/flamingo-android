@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "br.com.thiagojose.flamingo"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "br.com.thiagojose.flamingo"

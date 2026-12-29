@@ -6,7 +6,7 @@ Acompanhe as [entregas do projeto](https://github.com/thiagojosetj/flamingo-andr
 
 ## Desenvolvimento
 
-Use JDK 21, Android SDK 37.0 e Build Tools 36.0.0. Defina `ANDROID_HOME` ou `sdk.dir` em `local.properties`. No Windows, use `.\gradlew.bat` no lugar de `./gradlew`.
+Use JDK 21, Android SDK 37.1 e Build Tools 36.0.0. Defina `ANDROID_HOME` ou `sdk.dir` em `local.properties`. No Windows, use `.\gradlew.bat` no lugar de `./gradlew`.
 
 ```sh
 ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug

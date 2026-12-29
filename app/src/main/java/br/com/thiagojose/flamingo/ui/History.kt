@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,7 +79,7 @@ internal fun History(state: DiaryState, edit: (LocalDate) -> Unit) {
         calendar = false
         edit(date)
     }
-    var range by rememberSaveable { mutableStateOf(1) }
+    var range by rememberSaveable { mutableIntStateOf(1) }
     val today = state.today
     val days = listOf(7L, 30L, 90L, null)[range]
     val start = if (days == null) {
