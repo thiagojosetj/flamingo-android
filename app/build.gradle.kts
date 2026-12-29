@@ -28,7 +28,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "ocr-rules.pro")
         }
     }
 
@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.vm)
     implementation(libs.coroutines)
     implementation(libs.androidx.health)
+    implementation(libs.tesseract) { isTransitive = false }
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

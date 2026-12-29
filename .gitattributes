@@ -4,4 +4,5 @@
 *.png binary
 *.webp binary
 *.ttf binary
+*.traineddata binary
 *.otf binary
