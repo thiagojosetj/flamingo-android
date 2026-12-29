@@ -17,6 +17,9 @@ captures/
 *.iml
 .vscode/
 .local/
+/dist/
+*.dpapi
+*.pfx
 .DS_Store
 Thumbs.db
 
