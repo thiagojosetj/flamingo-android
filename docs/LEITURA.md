@@ -11,7 +11,7 @@ O leitor preserva os campos preenchidos e as medidas removidas de um registro sa
 
 Confira principalmente as vírgulas decimais, percentuais, unidades e a data. O reconhecimento de imagem pode interpretar um dígito errado. Se necessário, ajuste o texto antes de revisar os campos. A análise de uma captura é uma ação pontual e não ativa a sincronização automática.
 
-Quando a colagem falha, **Preencher** fica desativado. Cole novamente ou toque em **Retomar leitura anterior** para recuperar a prévia com suas correções. Alterar o texto de origem gera outra prévia.
+Durante a leitura da captura, aguarde ou toque em **Cancelar**. Quando a leitura da imagem ou a colagem falha, **Preencher** fica desativado. Tente novamente ou toque em **Retomar leitura anterior** para recuperar a prévia com suas correções. Alterar o texto de origem gera outra prévia.
 
 ## Exemplo com dados fictícios
 
