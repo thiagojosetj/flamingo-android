@@ -8,4 +8,4 @@ internal data class AutoUpdateState(
     val version: String? = null,
 )
 
-internal enum class AutoStatus { IDLE, CHECKING, CURRENT, INSTALLING, NEEDS_CONFIRMATION, FAILED }
+internal enum class AutoStatus { IDLE, CHECKING, CURRENT, INSTALLING, NEEDS_CONFIRMATION, FAILED, INSTALL_FAILED }

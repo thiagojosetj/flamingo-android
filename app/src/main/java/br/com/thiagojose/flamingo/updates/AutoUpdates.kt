@@ -148,7 +148,8 @@ internal class AutoUpdates private constructor(private val app: Application) {
 
     @Synchronized fun received(attempt: String, session: Int, result: AutoStatus) {
         if (consent == null || attempt != prefs.getString(ATTEMPT, null) || session != prefs.getInt(SESSION, -1)) return
-        val version = if (result == AutoStatus.NEEDS_CONFIRMATION) prefs.getString(VERSION, null) else null
+        // Refresh can recognize a later manual install. Only NEEDS_CONFIRMATION defers a retry.
+        val version = if (result == AutoStatus.CURRENT) null else prefs.getString(VERSION, null)
         record(result, version)
     }
 
