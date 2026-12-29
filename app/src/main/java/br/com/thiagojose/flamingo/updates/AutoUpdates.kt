@@ -25,6 +25,7 @@ private const val STATUS = "status"
 private const val VERSION = "version"
 private const val DEFERRED = "manual_version"
 private const val ATTEMPT = "attempt"
+private const val SESSION = "session_id"
 private const val SUBMITTED_AT = "submitted_at"
 private val staleAfter = Duration.ofMinutes(30).toMillis()
 
@@ -93,8 +94,8 @@ internal class AutoUpdates private constructor(private val app: Application) {
         if (saved.version != null && saved.version == installed) {
             record(AutoStatus.CURRENT)
         } else if (saved.status == AutoStatus.INSTALLING && age !in 0..staleAfter) {
-            // A restarted process may never receive an outstanding install callback.
-            record(AutoStatus.NEEDS_CONFIRMATION, saved.version)
+            // Only an actual request for interaction from Android can defer the same version.
+            record(AutoStatus.FAILED)
         } else {
             mutable.value = saved
         }
@@ -127,9 +128,9 @@ internal class AutoUpdates private constructor(private val app: Application) {
         if (id == consent) mutable.value = state.value.copy(status = AutoStatus.CHECKING)
     }
 
-    @Synchronized fun installing(id: String, attempt: String, version: String) {
+    @Synchronized fun installing(id: String, attempt: String, version: String, session: Int) {
         check(canRun(id))
-        record(AutoStatus.INSTALLING, version, attempt)
+        record(AutoStatus.INSTALLING, version, attempt, session)
     }
 
     @Synchronized fun finished(id: String, outcome: Cycle) {
@@ -145,19 +146,21 @@ internal class AutoUpdates private constructor(private val app: Application) {
         }
     }
 
-    @Synchronized fun received(attempt: String, result: AutoStatus) {
-        if (consent == null || attempt != prefs.getString(ATTEMPT, null)) return
+    @Synchronized fun received(attempt: String, session: Int, result: AutoStatus) {
+        if (consent == null || attempt != prefs.getString(ATTEMPT, null) || session != prefs.getInt(SESSION, -1)) return
         val version = if (result == AutoStatus.NEEDS_CONFIRMATION) prefs.getString(VERSION, null) else null
         record(result, version)
     }
 
-    private fun record(status: AutoStatus, version: String? = null, attempt: String? = null) {
-        prefs.edit {
+    private fun record(status: AutoStatus, version: String? = null, attempt: String? = null, session: Int? = null) {
+        // The final handoff is on Dispatchers.IO. Persist its identifiers before the system can restart us.
+        prefs.edit(commit = session != null) {
             putString(STATUS, status.name)
             if (status == AutoStatus.NEEDS_CONFIRMATION) putString(DEFERRED, version)
             if (status == AutoStatus.CURRENT) remove(DEFERRED)
             putString(VERSION, version)
             putString(ATTEMPT, attempt)
+            if (session != null) putInt(SESSION, session) else remove(SESSION)
             if (attempt != null) putLong(SUBMITTED_AT, System.currentTimeMillis()) else remove(SUBMITTED_AT)
         }
         mutable.value = snapshot()

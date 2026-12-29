@@ -38,7 +38,9 @@ private fun PackageInfo.identity(signing: SigningInfo): ApkIdentity {
         version = requireNotNull(versionName),
         code = longVersionCode,
         targetSdk = app.targetSdkVersion,
-        development = app.flags and (ApplicationInfo.FLAG_DEBUGGABLE or ApplicationInfo.FLAG_TEST_ONLY) != 0,
+        // Some Android versions omit debuggable flags when parsing an archive before installation.
+        development = packageName.endsWith(".debug") || versionName.orEmpty().endsWith("-dev") ||
+            app.flags and (ApplicationInfo.FLAG_DEBUGGABLE or ApplicationInfo.FLAG_TEST_ONLY) != 0,
         signers = certificates.map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).toHexString() },
         permissions = requestedPermissions.orEmpty().toSet(),
     )

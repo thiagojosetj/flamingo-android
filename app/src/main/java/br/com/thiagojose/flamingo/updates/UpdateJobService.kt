@@ -43,6 +43,13 @@ class UpdateJobService : JobService() {
             auto.preparing(id)
             try {
                 result = withContext(Dispatchers.IO) {
+                    // The previous process may have died during the transfer to PackageInstaller.
+                    val installer = packageManager.packageInstaller
+                    for (session in installer.mySessions) {
+                        if (!session.isCommitted && session.appPackageName == packageName) {
+                            installer.abandonSession(session.sessionId)
+                        }
+                    }
                     updateCycle(auto.installed, auto.deferred, { auto.canRun(id) }, fetch = {
                         withTimeoutOrNull(20_000) { parseRelease(latestReleaseJson(open)) } ?: throw ReleaseUnavailable()
                     }) { release ->
@@ -53,10 +60,13 @@ class UpdateJobService : JobService() {
                         folder.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
                         ApkDownload(open = open).withFile(folder, release) { apk ->
                             val attempt = UUID.randomUUID().toString()
-                            auto.installing(id, attempt, release.version)
                             val status = installCallback(app, attempt)
                             try {
-                                installOwnRelease(app, apk, release, status.intentSender) { auto.canRun(id) }
+                                installOwnRelease(
+                                    app, apk, release, status.intentSender,
+                                    prepared = { session -> auto.installing(id, attempt, release.version, session) },
+                                    canCommit = { auto.canRun(id) },
+                                )
                                 submitted = true
                             } finally {
                                 if (!submitted) status.cancel()

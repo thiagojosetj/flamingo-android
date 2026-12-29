@@ -34,11 +34,11 @@ class InstallResultReceiver : BroadcastReceiver() {
                     else -> AutoStatus.FAILED
                 }
                 // Never open the confirmation activity in the background or repeat the same download.
-                updates.received(attempt, result)
+                val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+                updates.received(attempt, id, result)
                 // Revoking consent also clears the attempt. Its pending system session still needs cleanup.
                 if (result == AutoStatus.NEEDS_CONFIRMATION) {
                     val installer = context.packageManager.packageInstaller
-                    val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
                     try {
                         val ours = installer.mySessions.any { it.sessionId == id && it.appPackageName == context.packageName }
                         if (ours) installer.abandonSession(id)
