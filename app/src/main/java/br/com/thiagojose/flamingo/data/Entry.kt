@@ -4,12 +4,16 @@ import br.com.thiagojose.flamingo.core.Field
 import br.com.thiagojose.flamingo.core.Measurement
 import java.time.LocalDate
 
-enum class Origin {
+/** As variantes automáticas respeitam exclusões e gravam a mesma origem que a leitura confirmada. */
+enum class Origin(internal val automaticSource: Origin? = null) {
     MANUAL,
+    /** Código histórico da sincronização via Health Connect. */
     SAMSUNG,
     SAMSUNG_CSV,
     BACKUP,
-    SAMSUNG_AUTO,
+    SAMSUNG_AUTO(SAMSUNG),
+    SAMSUNG_DIRECT,
+    SAMSUNG_DIRECT_AUTO(SAMSUNG_DIRECT),
 }
 
 data class Entry(
