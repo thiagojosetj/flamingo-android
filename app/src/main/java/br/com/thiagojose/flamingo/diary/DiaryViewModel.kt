@@ -16,6 +16,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.Channel
@@ -205,8 +206,9 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         pending = null
         pendingDocument = null
         updateProfile(current.profile.copy(automaticRead = false))
-        withContext(io) {
-            store.clear()
+        // Conclua as três etapas mesmo se a Activity for encerrada depois de limpar o banco.
+        withContext(NonCancellable) {
+            withContext(io) { store.clear() }
             preferences.clear()
             scheduler.clear()
         }
