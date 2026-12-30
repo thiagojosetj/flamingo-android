@@ -47,21 +47,22 @@ internal fun UpdatesScreen(
     onAuthorizeInstall: () -> Unit = {},
 ) {
     val release = state.available
+    val checkLabel = if (state.error == null) "Verificar agora" else "Tentar novamente"
     var missingObtainium by remember { mutableStateOf(false) }
     Page {
         PageTitle("Atualizações", onBack = onBack)
         Panel {
-            UpdateStatus(state, release)
+            UpdateStatus(state, release, autoUpdate.hasInstallationNotice)
             if (release != null) Download(release, state.installed.endsWith("-dev"), onDownload)
             Action(
-                if (state.error == null) "Verificar agora" else "Tentar novamente",
+                checkLabel,
                 Modifier.testTag("updates_check"), R.drawable.ic_refresh_cw,
                 secondary = release != null, enabled = !state.checking, onClick = onCheck,
             )
             Caption("A consulta usa a internet e mostra a última versão pública do GitHub. Nenhuma medida é enviada.")
         }
         if (autoUpdate.supported) {
-            AutomaticInstallation(autoUpdate, onAutoUpdate, onAuthorizeInstall)
+            AutomaticInstallation(autoUpdate, checkLabel, onAutoUpdate, onAuthorizeInstall)
         }
         Panel {
             Row(
@@ -91,9 +92,17 @@ internal fun UpdatesScreen(
     }
 }
 
+// A consulta em primeiro plano e o instalador guardam resultados de momentos diferentes.
+private val AutoUpdateState.hasInstallationNotice: Boolean
+    get() = supported && enabled && when (status) {
+        AutoStatus.INSTALLING, AutoStatus.NEEDS_CONFIRMATION, AutoStatus.INSTALL_FAILED -> true
+        else -> false
+    }
+
 @Composable
 private fun AutomaticInstallation(
     state: AutoUpdateState,
+    checkLabel: String,
     onChange: (Boolean) -> Unit,
     onAuthorize: () -> Unit,
 ) {
@@ -127,10 +136,11 @@ private fun AutomaticInstallation(
                 val description = when (state.status) {
                     AutoStatus.IDLE -> "Aguardando o celular ficar ocioso em uma rede não tarifada."
                     AutoStatus.CHECKING -> "Verificando se há uma nova versão no GitHub…"
-                    AutoStatus.CURRENT -> "O Flamingo está atualizado."
+                    AutoStatus.CURRENT ->
+                        "Verificação automática concluída. A próxima ocorre com o celular ocioso em uma rede não tarifada."
                     AutoStatus.INSTALLING -> "Instalando a atualização$version…"
                     AutoStatus.NEEDS_CONFIRMATION ->
-                        "O Android pediu confirmação. Toque em “Verificar agora” e depois em “Baixar APK” para atualizar manualmente."
+                        "O Android pediu confirmação. Toque em “$checkLabel” e depois em “Baixar APK” para atualizar manualmente."
                     AutoStatus.INSTALL_FAILED ->
                         "Instalação interrompida ou recusada. Confira os avisos do Android e tente atualizar manualmente se o aparelho permitir."
                     AutoStatus.FAILED -> "Não foi possível concluir a atualização. Você pode tentar manualmente."
@@ -158,18 +168,19 @@ private fun AutomaticInstallation(
 }
 
 @Composable
-private fun UpdateStatus(state: UpdateState, release: Release?) {
+private fun UpdateStatus(state: UpdateState, release: Release?, hasInstallationNotice: Boolean) {
+    val upToDate = state.latest != null && release == null && !hasInstallationNotice
     val title = when {
         state.checking -> "Consultando o GitHub…"
         state.error != null -> "Consulta indisponível"
         release != null -> "Versão ${release.version} disponível"
-        state.latest != null -> "Seu app está atualizado"
+        upToDate -> "Seu app está atualizado"
         else -> "Flamingo para Android"
     }
     val icon = when {
         state.error != null -> R.drawable.ic_info
         release != null -> R.drawable.ic_download
-        state.latest != null -> R.drawable.ic_check
+        upToDate -> R.drawable.ic_check
         else -> R.drawable.ic_refresh_cw
     }
     Row(

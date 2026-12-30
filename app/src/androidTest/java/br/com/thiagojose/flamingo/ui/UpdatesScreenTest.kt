@@ -110,7 +110,7 @@ class UpdatesScreenTest {
         for ((phase, description) in listOf(
             AutoStatus.IDLE to "Aguardando",
             AutoStatus.CHECKING to "Verificando",
-            AutoStatus.CURRENT to "atualizado",
+            AutoStatus.CURRENT to "Verificação automática concluída",
             AutoStatus.FAILED to "Não foi possível",
             AutoStatus.INSTALLING to "1.10.0",
         )) {
