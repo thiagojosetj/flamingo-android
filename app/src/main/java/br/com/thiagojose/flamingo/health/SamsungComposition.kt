@@ -59,14 +59,18 @@ internal suspend fun readSamsungDays(
         // Uma pesagem posterior pode vir sem a composição do relógio. As conversões de cada
         // medição já usaram seu próprio peso antes de selecionar o último valor de cada campo.
         val newestFirst = samples.descendingMap().values
+        val weight = checkNotNull(newestFirst.first().measurement.weightKg)
+        fun latestMass(field: (Measurement) -> Double?): Double? =
+            newestFirst.firstNotNullOfOrNull { sample -> field(sample.measurement)?.takeIf { it <= weight } }
+
         Measurement(
             date = date,
-            weightKg = newestFirst.first().measurement.weightKg,
+            weightKg = weight,
             fatPercent = newestFirst.firstNotNullOfOrNull { it.measurement.fatPercent },
-            muscleKg = newestFirst.firstNotNullOfOrNull { it.measurement.muscleKg },
-            waterKg = newestFirst.firstNotNullOfOrNull { it.measurement.waterKg },
-            leanKg = newestFirst.firstNotNullOfOrNull { it.measurement.leanKg },
-        ).withoutInvalidComposition()
+            muscleKg = latestMass(Measurement::muscleKg),
+            waterKg = latestMass(Measurement::waterKg),
+            leanKg = latestMass(Measurement::leanKg),
+        )
     }
 }
 
