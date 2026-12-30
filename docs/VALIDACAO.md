@@ -4,7 +4,13 @@ Todos os pesos e registros usados nos ensaios são fictícios. A [última releas
 
 ## Série 1.1
 
-O conjunto com compartilhamento reúne **300 testes distintos**. Há 35 testes JVM no núcleo, 179 no aplicativo e 86 testes instrumentados. A matriz inclui a entrada de uma única imagem, permissões temporárias, prazos do provedor, cancelamento, rotação, integridade do diário e os retornos do instalador. As verificações de publicação em PowerShell são adicionais.
+O conjunto reúne **307 testes distintos**. Há 35 testes JVM no núcleo, 186 no aplicativo e 86 testes instrumentados. A matriz inclui a entrada de uma única imagem, permissões temporárias, prazos do provedor, cancelamento, rotação, integridade do diário e os retornos do instalador. As verificações de publicação em PowerShell são adicionais.
+
+### Sincronização de composição
+
+Sete testes JVM da [integração Samsung](https://github.com/thiagojosetj/flamingo-android/issues/19) reproduzem medições incompletas e mudanças de acesso. No leitor direto, uma pesagem isolada posterior preserva músculo, gordura e água do mesmo dia, mesmo com as páginas fora de ordem. As conversões usam o peso de cada medição. Os testes também cobrem uma revisão no mesmo instante, a mudança de dia e a seleção da massa mais recente compatível com o peso final.
+
+No Health Connect, os testes simulam uma permissão revogada durante a consulta de outro indicador, uma nova autorização entre páginas e o início sem acesso. A leitura só entrega o lote se todos os campos consultados continuarem autorizados. Os dados de teste são sintéticos. A validação no relógio e no celular continua no [roteiro de aceite](https://github.com/thiagojosetj/flamingo-android/issues/16).
 
 ### Compartilhar uma captura
 

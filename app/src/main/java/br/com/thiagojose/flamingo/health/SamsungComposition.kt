@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.TreeMap
 
 /** Uma leitura indivisível de BODY_COMPOSITION. Não guardamos identificadores do aparelho. */
 internal class SamsungComposition(
@@ -24,6 +25,8 @@ internal class SamsungComposition(
 
 internal class SamsungPage(val points: List<SamsungComposition>, val nextToken: String? = null)
 
+private class SamsungRevision(val modifiedAt: Instant, val measurement: Measurement)
+
 internal suspend fun readSamsungDays(
     now: Instant,
     zone: ZoneId,
@@ -31,8 +34,7 @@ internal suspend fun readSamsungDays(
 ): List<Measurement> {
     val firstInstant = now.minus(READ_WINDOW)
     val today = now.atZone(zone).toLocalDate()
-    val days = sortedMapOf<LocalDate, Pair<SamsungComposition, Measurement>>()
-    val byEvent = compareBy(SamsungComposition::time, { it.updatedAt ?: it.time })
+    val days = sortedMapOf<LocalDate, TreeMap<Instant, SamsungRevision>>()
     val visited = mutableSetOf<String>()
     var token: String? = null
     do {
@@ -41,15 +43,35 @@ internal suspend fun readSamsungDays(
             if (point.source != SAMSUNG_HEALTH_PACKAGE || point.time !in firstInstant..now) continue
             val date = point.time.atZone(point.offset ?: zone).toLocalDate()
             if (date !in FIRST_DATE..today) continue
-            val previous = days[date]?.first
-            if (previous != null && byEvent.compare(point, previous) <= 0) continue
             val reading = point.measurement(date) ?: continue
-            days[date] = point to reading
+            // Uma correção do mesmo instante substitui a leitura inteira, inclusive campos removidos.
+            val samples = days.getOrPut(date) { TreeMap() }
+            val modified = point.updatedAt ?: point.time
+            val previous = samples[point.time]
+            if (previous == null || modified > previous.modifiedAt) {
+                samples[point.time] = SamsungRevision(modified, reading)
+            }
         }
         token = page.nextToken
         check(token == null || visited.add(token)) { "O Samsung Health repetiu uma página." }
     } while (token != null)
-    return days.values.map { it.second }
+    return days.map { (date, samples) ->
+        // Uma pesagem posterior pode vir sem a composição do relógio. As conversões de cada
+        // medição já usaram seu próprio peso antes de selecionar o último valor de cada campo.
+        val newestFirst = samples.descendingMap().values
+        val weight = checkNotNull(newestFirst.first().measurement.weightKg)
+        fun latestMass(field: (Measurement) -> Double?): Double? =
+            newestFirst.firstNotNullOfOrNull { sample -> field(sample.measurement)?.takeIf { it <= weight } }
+
+        Measurement(
+            date = date,
+            weightKg = weight,
+            fatPercent = newestFirst.firstNotNullOfOrNull { it.measurement.fatPercent },
+            muscleKg = latestMass(Measurement::muscleKg),
+            waterKg = latestMass(Measurement::waterKg),
+            leanKg = latestMass(Measurement::leanKg),
+        )
+    }
 }
 
 // Mesma aproximação usada para total_body_water em litros no CSV da Samsung.

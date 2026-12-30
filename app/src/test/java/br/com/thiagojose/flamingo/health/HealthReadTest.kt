@@ -18,6 +18,43 @@ class HealthReadTest {
     private val zone = ZoneId.of("America/Sao_Paulo")
 
     @Test
+    fun revokingAnEarlierFieldDuringAnotherReadDiscardsTheWholeBatch() {
+        val grants = linkedSetOf(Field.WEIGHT_KG, Field.WATER_KG)
+        val queried = mutableListOf<Field>()
+        assertThrows(SecurityException::class.java) {
+            runBlocking {
+                readAuthorizedHealthDays({ grants }, now, zone) { field, _ ->
+                    queried += field
+                    if (field == Field.WATER_KG) grants.remove(Field.WEIGHT_KG)
+                    HealthPage(listOf(point(field, if (field == Field.WEIGHT_KG) 72.0 else 40.0)))
+                }
+            }
+        }
+        assertEquals(listOf(Field.WEIGHT_KG, Field.WATER_KG), queried)
+    }
+
+    @Test
+    fun newPermissionsWaitForTheNextSyncEvenIfTheProviderReusesItsSet() = runBlocking {
+        val grants = mutableSetOf(Field.FAT_PERCENT)
+        val result = readAuthorizedHealthDays({ grants }, now, zone) { field, token ->
+            assertEquals(Field.FAT_PERCENT, field)
+            grants.add(Field.WATER_KG)
+            if (token == null) HealthPage(emptyList(), "last") else HealthPage(listOf(point(field, 20.5)))
+        }
+        assertEquals(setOf(Field.FAT_PERCENT), result.fields)
+        assertEquals(listOf(Measurement(today, fatPercent = 20.5)), result.records)
+    }
+
+    @Test
+    fun aMissingGrantIsReportedBeforeOpeningAnyPage() {
+        assertThrows(SecurityException::class.java) {
+            runBlocking {
+                readAuthorizedHealthDays({ emptySet() }, now, zone) { _, _ -> error("Unexpected read") }
+            }
+        }
+    }
+
+    @Test
     fun noPermissionsDoesNotAccessProvider() = runBlocking {
         val result = readHealthDays(emptySet(), now, zone) { _, _ ->
             error("Unexpected read")

@@ -84,6 +84,86 @@ class SamsungCompositionTest {
     }
 
     @Test
+    fun laterWeightDoesNotHideCompositionOnFirstSyncOrChangeTheWeightsUsedForConversion() = runBlocking {
+        val watch = SamsungComposition(
+            now.minusSeconds(3600), null, samsung, weightKg = 80f,
+            fatKg = 16f, skeletalPercent = 40f, totalWaterLitres = 44f, leanKg = 64f,
+        )
+        val weight = SamsungComposition(now, null, samsung, weightKg = 79.8f)
+        val expected = Measurement(today, 79.8, 20.0, 32.0, 44.0, 64.0)
+        for ((first, last) in listOf(watch to weight, weight to watch)) {
+            val rows = readSamsungDays(now, zone) { page ->
+                if (page == null) SamsungPage(listOf(first), "last") else SamsungPage(listOf(last))
+            }
+            assertEquals(listOf(expected), rows)
+        }
+
+        val source = Origin.SAMSUNG_DIRECT_AUTO
+        val original = readSamsungDays(now, zone) { SamsungPage(listOf(watch)) }
+        val saved = planImport(emptyMap(), original, source, today).writes.single()
+        val incremental = readSamsungDays(now, zone) { SamsungPage(listOf(weight)) }
+        val updated = planImport(mapOf(today to saved), incremental, source, today).writes.single()
+        assertEquals(expected, updated.measurement)
+    }
+
+    @Test
+    fun latestValidValuesOfTheDaySurvivePartialReadingsButDoNotOverrideCorrections() = runBlocking {
+        val initial = SamsungComposition(
+            now.minusSeconds(3600), null, samsung, weightKg = 82f,
+            fatPercent = 22f, skeletalKg = 33f, totalWaterLitres = 45f,
+        )
+        val replaced = SamsungComposition(
+            now.minusSeconds(1800), null, samsung, weightKg = 81f, skeletalKg = 34f, totalWaterLitres = 46f,
+        )
+        val corrected = SamsungComposition(
+            replaced.time, null, samsung, weightKg = 81f, totalWaterLitres = 44f, updatedAt = now,
+        )
+        val latest = SamsungComposition(now, null, samsung, weightKg = 80f, fatPercent = 21f)
+        val points = listOf(initial, replaced, corrected, latest)
+        for (order in listOf(points, points.reversed())) {
+            val rows = readSamsungDays(now, zone) { SamsungPage(order) }
+            assertEquals(listOf(Measurement(today, 80.0, 21.0, 33.0, 44.0)), rows)
+        }
+    }
+
+    @Test
+    fun firstSyncAndResyncUseTheLatestMassCompatibleWithTheFinalWeight() = runBlocking {
+        val earlier = SamsungComposition(
+            now.minusSeconds(3600), null, samsung, 80f, leanKg = 64f, totalWaterLitres = 42f, skeletalKg = 30f,
+        )
+        val middle = SamsungComposition(
+            now.minusSeconds(1800), null, samsung, 80f, leanKg = 69f, totalWaterLitres = 43f, skeletalKg = 31f,
+        )
+        val weight = SamsungComposition(now, null, samsung, 68f)
+        val source = Origin.SAMSUNG_DIRECT_AUTO
+        val original = readSamsungDays(now, zone) { SamsungPage(listOf(earlier, middle)) }
+        val saved = planImport(emptyMap(), original, source, today).writes.single()
+        assertEquals(69.0, saved.measurement.leanKg)
+        val expected = Measurement(today, 68.0, muscleKg = 31.0, waterKg = 43.0, leanKg = 64.0)
+        val pages = listOf(earlier, middle) to listOf(weight)
+        for ((first, last) in listOf(pages, pages.second to pages.first.reversed())) {
+            val rows = readSamsungDays(now, zone) { token ->
+                if (token == null) SamsungPage(first, "last") else SamsungPage(last)
+            }
+            assertEquals(listOf(expected), rows)
+            val plan = planImport(mapOf(today to saved), rows, source, today)
+            assertEquals(expected, plan.writes.single().measurement)
+        }
+    }
+
+    @Test
+    fun excludesMassAboveTheLatestWeightAndDoesNotBorrowMissingFieldsFromYesterday() = runBlocking {
+        val points = listOf(
+            SamsungComposition(now.minusSeconds(86_400), null, samsung, 80f, skeletalKg = 30f),
+            SamsungComposition(now.minusSeconds(1800), null, samsung, 80f, fatPercent = 19f, leanKg = 69f),
+            SamsungComposition(now, null, samsung, 68f),
+        )
+        val rows = readSamsungDays(now, zone) { SamsungPage(points) }
+        assertEquals(Measurement(today, 68.0, 19.0), rows.last())
+        assertEquals(2, rows.size)
+    }
+
+    @Test
     fun aRepeatedTokenCannotProduceAPartialImport() {
         assertThrows(IllegalStateException::class.java) {
             runBlocking { readSamsungDays(now, zone) { SamsungPage(emptyList(), "loop") } }

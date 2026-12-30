@@ -23,6 +23,21 @@ internal class HealthPoint(
 
 internal data class HealthPage(val points: List<HealthPoint>, val nextToken: String? = null)
 
+internal suspend fun readAuthorizedHealthDays(
+    granted: suspend () -> Set<Field>,
+    now: Instant,
+    zone: ZoneId,
+    load: suspend (Field, String?) -> HealthPage,
+): HealthResult {
+    // Fixe o escopo inicial mesmo se o provedor reutilizar um conjunto mutável.
+    val allowed = granted().toSet()
+    if (allowed.isEmpty()) throw SecurityException("Acesso ao Health Connect revogado.")
+    val records = readHealthDays(allowed, now, zone, load)
+    // O Health Connect pode aceitar a última página depois da revogação de outro indicador.
+    if (!granted().containsAll(allowed)) throw SecurityException("Acesso ao Health Connect revogado.")
+    return HealthResult(records, allowed)
+}
+
 /**
  * Health Connect stores each indicator separately. Keep the latest reading of
  * each kind per local day, even when the device has changed time zones since.
