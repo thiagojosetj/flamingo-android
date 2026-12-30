@@ -8,11 +8,13 @@ O app guarda em espaço privado as medidas com data e origem, o perfil, as prefe
 
 ## Samsung Health e permissões
 
-A conexão é opcional. Você escolhe se libera a leitura de peso, gordura corporal, água corporal e massa magra. Com o app aberto, o Flamingo consulta pelo Health Connect só o que o Samsung Health compartilhou nos **últimos 30 dias**. Para músculo esquelético, use o [leitor local](LEITURA.md), a entrada manual ou o CSV de peso da Samsung. A [integração direta](SAMSUNG-DIRETO.md) exige uma compilação separada e autorização da Samsung.
+A conexão é opcional. O Flamingo lê dados de saúde somente com o app aberto e consulta os **últimos 30 dias** para montar o diário e mostrar tendências. Ele não grava dados no Health Connect nem no Samsung Health.
 
-**Sincronizar agora** mostra uma prévia. **Sincronizar ao abrir** importa sem prévia ao ativar a opção e ao voltar ao app. Ambas preservam os valores digitados e os registros originais.
+**Versão pública com Health Connect.** Você escolhe se libera a leitura de peso, gordura corporal, água corporal e massa magra. O Flamingo consulta apenas os indicadores compartilhados pelo Samsung Health e descarta a consulta se alguma das permissões usadas faltar na conferência final. Para músculo esquelético, use o [leitor local](LEITURA.md), a entrada manual ou o CSV da Samsung. Para interromper esse acesso, abra **Health Connect → Permissões de apps → Flamingo**.
 
-Revogue o acesso em **Health Connect → Permissões de apps → Flamingo**. Isso interrompe novas leituras e mantém as cópias já importadas.
+**Leitura direta em versão separada.** A [integração com o SDK da Samsung](SAMSUNG-DIRETO.md) depende de autorização para distribuição. Nessa versão, você pode autorizar a leitura de composição corporal no Samsung Health. O diário usa peso, gordura corporal, músculo esquelético, água corporal e massa magra quando disponíveis. A permissão é independente e pode ser revogada em **Samsung Health → Configurações → Apps → Flamingo**. Se o acesso direto falhar ou for revogado, o app pode consultar o Health Connect caso você tenha autorizado essa outra fonte.
+
+**Sincronizar agora** mostra uma prévia. **Sincronizar ao abrir** importa sem prévia ao ativar a opção e ao voltar ao app. Ambas preservam os valores digitados e os registros originais. Desligue a sincronização para impedir consultas automáticas. Revogar um acesso mantém as cópias já importadas, que você pode [apagar no diário](#como-apagar).
 
 ## Atualizações pelo GitHub
 
