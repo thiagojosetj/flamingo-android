@@ -110,7 +110,7 @@ class UpdatesScreenTest {
         for ((phase, description) in listOf(
             AutoStatus.IDLE to "Aguardando",
             AutoStatus.CHECKING to "Verificando",
-            AutoStatus.CURRENT to "atualizado",
+            AutoStatus.CURRENT to "Verificação automática concluída",
             AutoStatus.FAILED to "Não foi possível",
             AutoStatus.INSTALLING to "1.10.0",
         )) {
@@ -123,6 +123,71 @@ class UpdatesScreenTest {
         compose.runOnIdle {
             assertEquals(listOf(true, false), choices)
             assertEquals(0, permissionRequests)
+        }
+    }
+
+    @Test
+    fun aPreviousAutomaticCheckDoesNotContradictANewReleaseOrAnOfflineCheck() {
+        autoUpdate = AutoUpdateState(true, true, true, AutoStatus.CURRENT)
+        show()
+        val status = compose.onNodeWithTag("updates_auto_status")
+        val downloadButton = compose.onNodeWithTag("updates_download")
+        val stale = compose.onNodeWithText("O Flamingo está atualizado.")
+
+        compose.runOnIdle { state = state.copy(latest = release) }
+        compose.onNodeWithText("Versão ${release.version} disponível").assertExists()
+        downloadButton.assertExists()
+        stale.assertDoesNotExist()
+        status.performScrollTo().assert(hasText("ocioso", substring = true))
+
+        compose.runOnIdle { state = state.copy(latest = null, checking = true) }
+        compose.onNodeWithText("Consultando o GitHub…").assertExists()
+        downloadButton.assertDoesNotExist()
+        stale.assertDoesNotExist()
+        compose.runOnIdle { state = state.copy(checking = false, error = UpdateError.NETWORK) }
+        compose.onNodeWithTag("updates_error").assertExists()
+        downloadButton.assertDoesNotExist()
+        stale.assertDoesNotExist()
+        compose.onNodeWithTag("updates_auto_install").assertIsOn()
+        compose.runOnIdle {
+            assertNull(download)
+            assertEquals(0, permissionRequests)
+            assertEquals(emptyList<Boolean>(), choices)
+        }
+    }
+
+    @Test
+    fun aCachedManualResultDoesNotHideANewerInstallationOrItsRecoveryAction() {
+        state = state.copy(latest = Release(state.installed, release.bytes, null))
+        autoUpdate = AutoUpdateState(true, true, true, AutoStatus.CURRENT)
+        show()
+        val current = compose.onNodeWithText("Seu app está atualizado")
+        val status = compose.onNodeWithTag("updates_auto_status")
+        current.assertExists()
+        for (phase in listOf(AutoStatus.CHECKING, AutoStatus.FAILED)) {
+            compose.runOnIdle { autoUpdate = autoUpdate.copy(status = phase) }
+            current.assertDoesNotExist()
+            status.performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("updates_download").assertDoesNotExist()
+        }
+        for ((phase, message) in listOf(
+            AutoStatus.INSTALLING to "Instalando a atualização ${release.version}",
+            AutoStatus.INSTALL_FAILED to "Instalação interrompida",
+            AutoStatus.NEEDS_CONFIRMATION to "Verificar agora",
+        )) {
+            compose.runOnIdle { autoUpdate = autoUpdate.copy(status = phase, version = release.version) }
+            current.assertDoesNotExist()
+            status.performScrollTo().assert(hasText(message, substring = true))
+            compose.onNodeWithTag("updates_download").assertDoesNotExist()
+        }
+
+        compose.runOnIdle { state = state.copy(latest = null, error = UpdateError.NETWORK) }
+        compose.onNodeWithTag("updates_check").assert(hasText("Tentar novamente"))
+        status.performScrollTo().assert(hasText("Tentar novamente", substring = true))
+        compose.runOnIdle {
+            assertNull(download)
+            assertEquals(0, permissionRequests)
+            assertEquals(emptyList<Boolean>(), choices)
         }
     }
 
