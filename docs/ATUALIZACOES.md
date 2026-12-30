@@ -19,13 +19,15 @@ A opção de instalação automática vale para o APK público do GitHub no Andr
 - **Verificar ao abrir** é uma opção independente. Ela consulta a versão no máximo uma vez por dia quando o app é aberto e mostra um aviso em **Hoje**. Pode ser usada sem permitir instalações pelo Flamingo.
 - Quem já usa o [Obtainium](https://wiki.obtainium.imranr.dev/app_tracking/) pode usar **Abrir no Obtainium** ou cadastrar [o repositório](https://github.com/thiagojosetj/flamingo-android) no aplicativo. Prefira usar um único instalador automático.
 
+O painel superior mostra a versão instalada e o resultado da consulta em primeiro plano. A seção **Atualizar automaticamente** informa o andamento do instalador. Se uma nova versão aparecer entre duas verificações automáticas, você pode esperar a próxima tentativa ou tocar em **Baixar APK**.
+
 Mantenha o aplicativo instalado para preservar seus dados e lembretes. Vale guardar uma [cópia das medidas](EXPORTACAO.md) em lugar privado antes de atualizar.
 
 ## Se a atualização não terminar
 
 | Aviso | O que fazer |
 | --- | --- |
-| O Android pediu confirmação | Abra **Verificar agora → Baixar APK**. Confirme a versão no instalador do Android. O app não repete sozinho o download dessa versão. |
+| O Android pediu confirmação | Toque em **Verificar agora** ou, se a consulta falhou, em **Tentar novamente**. Selecione **Baixar APK** e confirme a versão no instalador do Android. O app não repete sozinho o download dessa versão. |
 | Instalação interrompida ou recusada | Confira os avisos do Android e do Play Protect. Se houver um bloqueio, respeite a orientação do aparelho. Uma falha transitória permite nova tentativa no próximo horário. |
 | Não foi possível concluir a atualização | Confira se a internet está funcionando e se há espaço livre. Toque em **Verificar agora** para consultar a publicação. |
 

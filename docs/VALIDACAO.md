@@ -4,13 +4,15 @@ Todos os pesos e registros usados nos ensaios são fictícios. A [última releas
 
 ## Série 1.1
 
-O conjunto reúne **307 testes distintos**. Há 35 testes JVM no núcleo, 186 no aplicativo e 86 testes instrumentados. A matriz inclui a entrada de uma única imagem, permissões temporárias, prazos do provedor, cancelamento, rotação, integridade do diário e os retornos do instalador. As verificações de publicação em PowerShell são adicionais.
+O conjunto reúne **309 testes distintos**. Há 35 testes JVM no núcleo, 186 no aplicativo e 88 testes instrumentados. A matriz inclui a entrada de uma única imagem, permissões temporárias, prazos do provedor, cancelamento, rotação, integridade do diário e os retornos do instalador. As verificações de publicação em PowerShell são adicionais.
 
 ### Sincronização de composição
 
 Sete testes JVM da [integração Samsung](https://github.com/thiagojosetj/flamingo-android/issues/19) reproduzem medições incompletas e mudanças de acesso. No leitor direto, uma pesagem isolada posterior preserva músculo, gordura e água do mesmo dia, mesmo com as páginas fora de ordem. As conversões usam o peso de cada medição. Os testes também cobrem uma revisão no mesmo instante, a mudança de dia e a seleção da massa mais recente compatível com o peso final.
 
 No Health Connect, os testes simulam uma permissão revogada durante a consulta de outro indicador, uma nova autorização entre páginas e o início sem acesso. A leitura só entrega o lote se todos os campos consultados continuarem autorizados. Os dados de teste são sintéticos. A validação no relógio e no celular continua no [roteiro de aceite](https://github.com/thiagojosetj/flamingo-android/issues/16).
+
+No Android 17, o APK público 1.1.4 manteve o Health Connect conectado após a atualização. Com a opção **Sincronizar ao abrir** ligada, sair e retornar ao app mudou o horário da última consulta sem tocar em **Sincronizar agora**. O emulador não tinha o Samsung Health instalado. Esse ensaio confirma o disparo da consulta, sem comprovar o envio de uma medição pelo relógio.
 
 ### Compartilhar uma captura
 
@@ -19,6 +21,10 @@ O ensaio de [compartilhamento](https://github.com/thiagojosetj/flamingo-android/
 A leitura de outra captura pelo seletor de fotos sugeriu 42,3 kg de água. Corrigimos o valor para 42,7 kg antes de girar a tela para paisagem e voltar ao modo retrato. A prévia manteve a correção. **Preencher** transferiu 42,7 kg ao rascunho. Uma nova leitura abriu vazia. A notificação de teste de pesagem também trouxe de volta o rascunho já aberto, sem criar outro editor.
 
 ### Atualização em segundo plano
+
+Ao consultar o GitHub com a versão 1.1.3 no Android 17, a tela oferecia a 1.1.4 e ainda mostrava uma mensagem anterior de que o app estava atualizado. Os [testes da tela de atualizações](https://github.com/thiagojosetj/flamingo-android/issues/35) reproduzem o conflito nos dois sentidos. A consulta pode encontrar uma versão depois da verificação automática. O instalador também pode receber uma atualização depois da consulta em primeiro plano. Os testes conferem as mensagens, a recuperação após falha de rede e a ausência de downloads ou pedidos de permissão sem ação do usuário.
+
+Na atualização para a [1.1.4](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.1.4), antecipamos a execução da tarefa existente no JobScheduler de uma cópia do emulador Android 17. O Flamingo baixou o APK com a tela apagada. O Play Protect pediu uma análise e, após o resultado favorável, confirmamos a instalação. O pacote instalado tinha o mesmo SHA-256 do arquivo publicado. A data da primeira instalação, as 51 pesagens fictícias e os quatro horários de lembrete permaneceram iguais. O ensaio verificou o instalador e a continuidade dos dados. O comportamento do agendamento na One UI depende do teste no Galaxy.
 
 Na troca da versão 1.1.0 para a [1.1.1](https://github.com/thiagojosetj/flamingo-android/releases/tag/v1.1.1), antecipamos o disparo da tarefa periódica no JobScheduler do emulador. A primeira instalação parou na verificação do Android. Mantivemos as proteções do aparelho. Na execução seguinte, com a tela apagada, o próprio Flamingo concluiu a atualização. O sistema registrou `br.com.thiagojose.flamingo` como instalador. O arquivo instalado era idêntico ao APK público da [execução da main](https://github.com/thiagojosetj/flamingo-android/actions/runs/52571889612).
 

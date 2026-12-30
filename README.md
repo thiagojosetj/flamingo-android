@@ -84,6 +84,6 @@ Use JDK 21, Android SDK Platform 37.1 e Build Tools 36.0.0. Defina `ANDROID_HOME
 
 O segundo comando precisa de um emulador de teste. Na `main`, o GitHub Actions verifica o pacote compilado com R8, assina o APK em um ambiente separado e publica a versão estável. Consulte o [procedimento de release](docs/RELEASE.md).
 
-O projeto tem **307 testes**, com 221 testes JVM e 86 instrumentados. Os testes Android usam medições fictícias. A CI executa a suíte no Android 15 e o histórico inclui ensaios locais no Android 17. Veja o [relatório de validação](docs/VALIDACAO.md), o [workflow de CI](.github/workflows/android.yml) e o [roteiro de aceite no S24+ com relógio](https://github.com/thiagojosetj/flamingo-android/issues/16).
+O projeto tem **309 testes**, com 221 testes JVM e 88 instrumentados. Os testes Android usam medições fictícias. A CI executa a suíte no Android 15 e o histórico inclui ensaios locais no Android 17. Veja o [relatório de validação](docs/VALIDACAO.md), o [workflow de CI](.github/workflows/android.yml) e o [roteiro de aceite no S24+ com relógio](https://github.com/thiagojosetj/flamingo-android/issues/16).
 
 [Issues](https://github.com/thiagojosetj/flamingo-android/issues) · [Pull requests](https://github.com/thiagojosetj/flamingo-android/pulls?q=is%3Apr+is%3Amerged) · [Contribuir](CONTRIBUTING.md) · [Créditos e licenças](docs/CREDITOS.md)
