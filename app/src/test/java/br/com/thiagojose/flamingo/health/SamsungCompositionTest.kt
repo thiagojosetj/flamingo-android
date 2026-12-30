@@ -127,6 +127,31 @@ class SamsungCompositionTest {
     }
 
     @Test
+    fun firstSyncAndResyncUseTheLatestMassCompatibleWithTheFinalWeight() = runBlocking {
+        val earlier = SamsungComposition(
+            now.minusSeconds(3600), null, samsung, 80f, leanKg = 64f, totalWaterLitres = 42f, skeletalKg = 30f,
+        )
+        val middle = SamsungComposition(
+            now.minusSeconds(1800), null, samsung, 80f, leanKg = 69f, totalWaterLitres = 43f, skeletalKg = 31f,
+        )
+        val weight = SamsungComposition(now, null, samsung, 68f)
+        val source = Origin.SAMSUNG_DIRECT_AUTO
+        val original = readSamsungDays(now, zone) { SamsungPage(listOf(earlier, middle)) }
+        val saved = planImport(emptyMap(), original, source, today).writes.single()
+        assertEquals(69.0, saved.measurement.leanKg)
+        val expected = Measurement(today, 68.0, muscleKg = 31.0, waterKg = 43.0, leanKg = 64.0)
+        val pages = listOf(earlier, middle) to listOf(weight)
+        for ((first, last) in listOf(pages, pages.second to pages.first.reversed())) {
+            val rows = readSamsungDays(now, zone) { token ->
+                if (token == null) SamsungPage(first, "last") else SamsungPage(last)
+            }
+            assertEquals(listOf(expected), rows)
+            val plan = planImport(mapOf(today to saved), rows, source, today)
+            assertEquals(expected, plan.writes.single().measurement)
+        }
+    }
+
+    @Test
     fun excludesMassAboveTheLatestWeightAndDoesNotBorrowMissingFieldsFromYesterday() = runBlocking {
         val points = listOf(
             SamsungComposition(now.minusSeconds(86_400), null, samsung, 80f, skeletalKg = 30f),
