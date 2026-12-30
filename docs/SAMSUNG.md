@@ -58,6 +58,8 @@ A exportação pode mudar entre versões. O leitor identifica as [colunas da Sam
 
 A sincronização consulta apenas a origem `com.sec.android.app.shealth`, nos últimos 30 dias, com o app aberto. No Health Connect, o Flamingo pede somente as permissões `READ_WEIGHT`, `READ_BODY_FAT`, `READ_BODY_WATER_MASS` e `READ_LEAN_BODY_MASS`. O leitor considera a última leitura válida de cada indicador no dia, no fuso registrado na medição ou no fuso atual se ausente. Datas diferentes não são combinadas. [O Android documenta os limites de leitura e o filtro de origem](https://developer.android.com/health-and-fitness/health-connect/read-data).
 
+O Flamingo confere as permissões no início e ao terminar a consulta. Se faltar uma das permissões iniciais na conferência final, ele descarta o lote inteiro. Uma nova sincronização considera apenas os indicadores que continuam autorizados. Se você liberar outro indicador durante uma leitura, ele entra na próxima consulta.
+
 | Situação | O que conferir |
 | --- | --- |
 | Nenhuma medição encontrada | Confirme a data e se o Samsung Health gravou os dados no Health Connect. Verifique também a permissão de leitura do Flamingo. |
