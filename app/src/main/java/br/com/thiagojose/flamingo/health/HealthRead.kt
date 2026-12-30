@@ -29,9 +29,12 @@ internal suspend fun readAuthorizedHealthDays(
     zone: ZoneId,
     load: suspend (Field, String?) -> HealthPage,
 ): HealthResult {
+    // Fixe o escopo inicial mesmo se o provedor reutilizar um conjunto mutável.
     val allowed = granted().toSet()
     if (allowed.isEmpty()) throw SecurityException("Acesso ao Health Connect revogado.")
     val records = readHealthDays(allowed, now, zone, load)
+    // O Health Connect pode aceitar a última página depois da revogação de outro indicador.
+    if (!granted().containsAll(allowed)) throw SecurityException("Acesso ao Health Connect revogado.")
     return HealthResult(records, allowed)
 }
 
