@@ -164,6 +164,12 @@ class UpdatesScreenTest {
         val current = compose.onNodeWithText("Seu app está atualizado")
         val status = compose.onNodeWithTag("updates_auto_status")
         current.assertExists()
+        for (phase in listOf(AutoStatus.CHECKING, AutoStatus.FAILED)) {
+            compose.runOnIdle { autoUpdate = autoUpdate.copy(status = phase) }
+            current.assertDoesNotExist()
+            status.performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("updates_download").assertDoesNotExist()
+        }
         for ((phase, message) in listOf(
             AutoStatus.INSTALLING to "Instalando a atualização ${release.version}",
             AutoStatus.INSTALL_FAILED to "Instalação interrompida",

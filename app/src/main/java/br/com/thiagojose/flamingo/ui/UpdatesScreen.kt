@@ -95,8 +95,9 @@ internal fun UpdatesScreen(
 // A consulta em primeiro plano e o instalador guardam resultados de momentos diferentes.
 private val AutoUpdateState.hasInstallationNotice: Boolean
     get() = supported && enabled && when (status) {
-        AutoStatus.INSTALLING, AutoStatus.NEEDS_CONFIRMATION, AutoStatus.INSTALL_FAILED -> true
-        else -> false
+        AutoStatus.IDLE, AutoStatus.CURRENT -> false
+        AutoStatus.CHECKING, AutoStatus.INSTALLING, AutoStatus.NEEDS_CONFIRMATION,
+        AutoStatus.FAILED, AutoStatus.INSTALL_FAILED -> true
     }
 
 @Composable
